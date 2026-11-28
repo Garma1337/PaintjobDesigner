@@ -198,10 +198,17 @@ container.register_lazy("preview_sidebar", "paintjob_designer.gui.widget.preview
 container.register_lazy(
     "slot_editor", "paintjob_designer.gui.widget.slot_editor:SlotEditor",
     "color_converter",
+    "four_bpp_codec",
 )
 container.register_lazy(
     "orphan_slot_editor", "paintjob_designer.gui.widget.slot_editor:SlotEditor",
     "color_converter",
+    "four_bpp_codec",
+)
+container.register_lazy(
+    "face_icon_editor", "paintjob_designer.gui.widget.slot_editor:SlotEditor",
+    "color_converter",
+    "four_bpp_codec",
 )
 container.register_lazy("vertex_slot_editor", "paintjob_designer.gui.widget.vertex_slot_editor:VertexSlotEditor")
 container.register_lazy(

@@ -91,7 +91,7 @@
   "description": "A character-bound recolor: skin-slot CLUT overrides + gouraud\nvertex color overrides.",
   "properties": {
     "schema_version": {
-      "default": 1,
+      "default": 2,
       "title": "Schema Version",
       "type": "integer"
     },

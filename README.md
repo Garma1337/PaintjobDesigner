@@ -9,7 +9,7 @@ Downstream mods (e.g. Saphi) own their own tools that consume the libraries and 
 ## Paintjob & skin authoring
 
 - **Paintjobs** — author kart-side CLUT swaps and optional 4bpp textures. Kart-only and portable across every character of the same kart type (standard kart vs hovercraft).
-- **Skins** — author character-bound recolors that touch the character's own skin-side CLUTs and the gouraud vertex colors driving the driver body.
+- **Skins** — author character-bound recolors that touch the character's own skin-side CLUTs and the gouraud vertex colors driving the driver body. Each skin can also recolor or replace the character's face icon.
 - **Wheels** — author tire designs: all 17 view-angle frames of the tire sprite, with colors and 32x32 textures per frame, round-trippable through one sprite-sheet PNG.
 - **Composed preview** — combine any character with a compatible paintjob, skin and wheel to see how they look together. Wheels are short cylinders fixed to the kart (side frame on the caps, tread frame around the rim) and can roll.
 

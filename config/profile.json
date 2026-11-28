@@ -6,6 +6,7 @@
       "display_name": "Crash Bandicoot",
       "mesh_source": "bigfile/models/racers/hi/crash.ctr",
       "kart_type": "kart",
+      "face_icon": { "clut": { "x": 16, "y": 251 }, "vram_x": 368, "vram_y": 216, "vram_width": 11, "vram_height": 26 },
       "kart_slots": [
         { "name": "front", "clut": { "x": 112, "y": 255 } },
         { "name": "back", "clut": { "x": 112, "y": 250 } },
@@ -29,6 +30,7 @@
       "display_name": "Dr. Neo Cortex",
       "mesh_source": "bigfile/models/racers/hi/cortex.ctr",
       "kart_type": "kart",
+      "face_icon": { "clut": { "x": 16, "y": 252 }, "vram_x": 256, "vram_y": 216, "vram_width": 11, "vram_height": 26 },
       "kart_slots": [
         { "name": "front", "clut": { "x": 128, "y": 254 } },
         { "name": "back", "clut": { "x": 128, "y": 255 } },
@@ -52,6 +54,7 @@
       "display_name": "Tiny Tiger",
       "mesh_source": "bigfile/models/racers/hi/tiny.ctr",
       "kart_type": "kart",
+      "face_icon": { "clut": { "x": 16, "y": 253 }, "vram_x": 267, "vram_y": 216, "vram_width": 11, "vram_height": 26 },
       "kart_slots": [
         { "name": "front", "clut": { "x": 144, "y": 249 } },
         { "name": "back", "clut": { "x": 144, "y": 250 } },
@@ -75,6 +78,7 @@
       "display_name": "Coco Bandicoot",
       "mesh_source": "bigfile/models/racers/hi/coco.ctr",
       "kart_type": "kart",
+      "face_icon": { "clut": { "x": 16, "y": 254 }, "vram_x": 278, "vram_y": 216, "vram_width": 11, "vram_height": 26 },
       "kart_slots": [
         { "name": "front", "clut": { "x": 160, "y": 249 } },
         { "name": "back", "clut": { "x": 160, "y": 253 } },
@@ -98,6 +102,7 @@
       "display_name": "N. Gin",
       "mesh_source": "bigfile/models/racers/hi/ngin.ctr",
       "kart_type": "kart",
+      "face_icon": { "clut": { "x": 16, "y": 255 }, "vram_x": 289, "vram_y": 216, "vram_width": 11, "vram_height": 26 },
       "kart_slots": [
         { "name": "front", "clut": { "x": 160, "y": 255 } },
         { "name": "back", "clut": { "x": 176, "y": 248 } },
@@ -121,6 +126,7 @@
       "display_name": "Dingodile",
       "mesh_source": "bigfile/models/racers/hi/dingo.ctr",
       "kart_type": "kart",
+      "face_icon": { "clut": { "x": 32, "y": 248 }, "vram_x": 300, "vram_y": 216, "vram_width": 11, "vram_height": 26 },
       "kart_slots": [
         { "name": "front", "clut": { "x": 176, "y": 253 } },
         { "name": "back", "clut": { "x": 176, "y": 252 } },
@@ -144,6 +150,7 @@
       "display_name": "Polar",
       "mesh_source": "bigfile/models/racers/hi/polar.ctr",
       "kart_type": "kart",
+      "face_icon": { "clut": { "x": 32, "y": 249 }, "vram_x": 920, "vram_y": 144, "vram_width": 11, "vram_height": 26 },
       "kart_slots": [
         { "name": "front", "clut": { "x": 192, "y": 251 } },
         { "name": "back", "clut": { "x": 192, "y": 252 } },
@@ -168,6 +175,7 @@
       "display_name": "Pura",
       "mesh_source": "bigfile/models/racers/hi/pura.ctr",
       "kart_type": "kart",
+      "face_icon": { "clut": { "x": 32, "y": 250 }, "vram_x": 931, "vram_y": 144, "vram_width": 11, "vram_height": 26 },
       "kart_slots": [
         { "name": "front", "clut": { "x": 208, "y": 248 } },
         { "name": "back", "clut": { "x": 192, "y": 253 } },
@@ -192,6 +200,7 @@
       "display_name": "Pinstripe Potoroo",
       "mesh_source": "bigfile/models/racers/hi/pinstripe.ctr",
       "kart_type": "kart",
+      "face_icon": { "clut": { "x": 32, "y": 254 }, "vram_x": 918, "vram_y": 192, "vram_width": 11, "vram_height": 26 },
       "kart_slots": [
         { "name": "front", "clut": { "x": 208, "y": 249 } },
         { "name": "back", "clut": { "x": 208, "y": 252 } },
@@ -215,6 +224,7 @@
       "display_name": "Papu Papu",
       "mesh_source": "bigfile/models/racers/hi/papu.ctr",
       "kart_type": "kart",
+      "face_icon": { "clut": { "x": 32, "y": 252 }, "vram_x": 896, "vram_y": 192, "vram_width": 11, "vram_height": 26 },
       "kart_slots": [
         { "name": "front", "clut": { "x": 208, "y": 254 } },
         { "name": "back", "clut": { "x": 208, "y": 253 } },
@@ -238,6 +248,7 @@
       "display_name": "Ripper Roo",
       "mesh_source": "bigfile/models/racers/hi/roo.ctr",
       "kart_type": "kart",
+      "face_icon": { "clut": { "x": 32, "y": 251 }, "vram_x": 942, "vram_y": 144, "vram_width": 11, "vram_height": 26 },
       "kart_slots": [
         { "name": "front", "clut": { "x": 224, "y": 251 } },
         { "name": "back", "clut": { "x": 224, "y": 250 } },
@@ -262,6 +273,7 @@
       "display_name": "Komodo Joe",
       "mesh_source": "bigfile/models/racers/hi/joe.ctr",
       "kart_type": "kart",
+      "face_icon": { "clut": { "x": 32, "y": 253 }, "vram_x": 907, "vram_y": 192, "vram_width": 11, "vram_height": 26 },
       "kart_slots": [
         { "name": "front", "clut": { "x": 224, "y": 254 } },
         { "name": "back", "clut": { "x": 240, "y": 249 } },
@@ -286,6 +298,7 @@
       "display_name": "N. Tropy",
       "mesh_source": "bigfile/models/racers/hi/ntropy.ctr",
       "kart_type": "kart",
+      "face_icon": { "clut": { "x": 32, "y": 255 }, "vram_x": 929, "vram_y": 192, "vram_width": 11, "vram_height": 26 },
       "kart_slots": [
         { "name": "front", "clut": { "x": 240, "y": 250 } },
         { "name": "back", "clut": { "x": 240, "y": 253 } },
@@ -310,6 +323,7 @@
       "display_name": "Penta Penguin",
       "mesh_source": "bigfile/models/racers/hi/pen.ctr",
       "kart_type": "kart",
+      "face_icon": { "clut": { "x": 48, "y": 248 }, "vram_x": 940, "vram_y": 192, "vram_width": 11, "vram_height": 26 },
       "kart_slots": [
         { "name": "front", "clut": { "x": 240, "y": 254 } },
         { "name": "back", "clut": { "x": 448, "y": 256 } },
@@ -334,6 +348,7 @@
       "display_name": "Fake Crash",
       "mesh_source": "bigfile/models/racers/hi/fake.ctr",
       "kart_type": "kart",
+      "face_icon": { "clut": { "x": 48, "y": 249 }, "vram_x": 896, "vram_y": 218, "vram_width": 11, "vram_height": 26 },
       "kart_slots": [
         { "name": "front", "clut": { "x": 448, "y": 258 } },
         { "name": "back", "clut": { "x": 448, "y": 259 } },
@@ -357,6 +372,7 @@
       "display_name": "Nitros Oxide",
       "mesh_source": "bigfile/models/racers/hi/oxide.ctr",
       "kart_type": "hovercraft",
+      "face_icon": { "clut": { "x": 48, "y": 250 }, "vram_x": 907, "vram_y": 218, "vram_width": 11, "vram_height": 26 },
       "kart_slots": [
         { "name": "hoverkart", "clut": { "x": 288, "y": 248 } },
         { "name": "controlpanel", "clut": { "x": 480, "y": 257 } },

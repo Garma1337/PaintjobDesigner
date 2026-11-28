@@ -8,6 +8,7 @@ from paintjob_designer.models import (
     CharacterProfile,
     ClutCoord,
     CtrMesh,
+    FaceIcon,
     SlotProfile,
     TextureLayout,
 )
@@ -201,6 +202,28 @@ class TestOrphanProfileSlots:
         assert len(result.slots["front"].regions) == 1
         assert result.slots["menu_only"].regions == []
 
+
+class TestFaceIcon:
+
+    def test_icon_slot_gets_the_face_rect(self, slot_region_deriver):
+        character = _character([("icon", 16, 251)])
+        character.face_icon = FaceIcon(
+            clut=ClutCoord(x=16, y=251), vram_x=368, vram_y=216, vram_width=11, vram_height=26,
+        )
+
+        icon = slot_region_deriver.derive(CtrMesh(), character).slots["icon"]
+
+        assert (icon.clut.x, icon.clut.y) == (16, 251)
+        assert len(icon.regions) == 1
+        region = icon.regions[0]
+        assert (region.vram_x, region.vram_y) == (368, 216)
+        assert region.pixel_dimensions == (44, 26)
+        assert region.texture_layout_indices == []
+
+    def test_icon_slot_without_a_face_icon_stays_empty(self, slot_region_deriver):
+        result = slot_region_deriver.derive(CtrMesh(), _character([("icon", 16, 251)]))
+
+        assert result.slots["icon"].regions == []
 
 
 class TestMultipleSlots:

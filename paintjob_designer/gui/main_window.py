@@ -39,6 +39,7 @@ from paintjob_designer.gui.widget.collapsible_tab_widget import CollapsibleTabWi
 from paintjob_designer.gui.widget.kart_viewer import NullKartViewer
 from paintjob_designer.gui.widget.slot_editor import SlotEditor
 from paintjob_designer.models import (
+    FACE_ICON_SLOT_NAME,
     CharacterProfile,
     KartType,
     Paintjob,
@@ -109,11 +110,12 @@ class MainWindow(QMainWindow):
         self._preview_sidebar = container.resolve("preview_sidebar")
         self._slot_editor = container.resolve("slot_editor")
         self._orphan_slot_editor = container.resolve("orphan_slot_editor")
+        self._face_icon_editor = container.resolve("face_icon_editor")
         self._vertex_editor = container.resolve("vertex_slot_editor")
         self._kart_viewer = container.resolve("kart_viewer")
-        # Both editors fan out the same per-slot updates — `update_color` /
+        # The editors fan out the same per-slot updates — `update_color` /
         # `set_slot_colors` are no-ops when a slot isn't owned by that editor.
-        self._slot_editors = (self._slot_editor, self._orphan_slot_editor)
+        self._slot_editors = (self._slot_editor, self._orphan_slot_editor, self._face_icon_editor)
 
         # Make sidebars discoverable via short aliases — most editor
         # logic still asks for them by name. Controllers own the actual
@@ -204,7 +206,7 @@ class MainWindow(QMainWindow):
             color_transformer=self._color_transformer,
             color_converter=self._color_converter,
             color_handler=self._color_handler,
-            slot_editor_provider=lambda: self._slot_editor,
+            slot_editors_provider=lambda: self._slot_editors,
             kart_viewer_provider=lambda: self._kart_viewer,
             bundle_provider=lambda: self._current_bundle,
             asset_provider=self._active_asset,
@@ -506,7 +508,9 @@ class MainWindow(QMainWindow):
             editor.slot_focus_changed.connect(self._on_slot_focus_changed)
             editor.context_requested.connect(self._on_slot_editor_context)
             editor.transform_requested.connect(self._on_slot_transform_requested)
-            editor.reset_all_requested.connect(self._on_slot_reset_all_requested)
+            editor.reset_all_requested.connect(
+                lambda editor=editor: self._on_slot_reset_all_requested(editor),
+            )
 
         # Vertex-color editor for the gouraud table; only meaningful in
         # skin mode (paintjobs don't carry vertex overrides). Lives next
@@ -532,7 +536,9 @@ class MainWindow(QMainWindow):
         self._right_tabs = CollapsibleTabWidget()
         self._right_tabs.addTab(self._slot_editor, "CLUT slots")
         self._right_tabs.addTab(self._vertex_editor, "Vertex slots")
+        self._right_tabs.addTab(self._face_icon_editor, "Face icon")
         self._right_tabs.addTab(self._orphan_slot_editor, "Orphan Slots")
+        self._right_tabs.set_page_visible(self._face_icon_editor, False)
         self._right_tabs.set_page_visible(self._orphan_slot_editor, False)
 
         # Scrolls instead of holding the window taller than a small screen;
@@ -657,6 +663,7 @@ class MainWindow(QMainWindow):
         self._vertex_triangle_mask = {}
         for editor in self._slot_editors:
             editor.set_slots([])
+        self._right_tabs.set_page_visible(self._face_icon_editor, False)
         self._right_tabs.set_page_visible(self._orphan_slot_editor, False)
         self._vertex_editor.set_colors([])
         self._kart_viewer.clear()
@@ -1500,7 +1507,15 @@ class MainWindow(QMainWindow):
         return mask
 
     def _on_slot_focus_changed(self, slot_name) -> None:
-        if slot_name is None:
+        # One focused slot across the tabs: it's what "Current slot" targets.
+        if slot_name is not None:
+            for editor in self._slot_editors:
+                if editor.focused_slot() not in (None, slot_name):
+                    editor.clear_focus()
+
+        # The face icon isn't on the model: focusing it only picks the slot
+        # for the transform panel's "Current slot" scope.
+        if slot_name is None or slot_name == FACE_ICON_SLOT_NAME:
             self._kart_viewer.set_highlighted_triangles(None)
         else:
             self._kart_viewer.set_highlighted_triangles(
@@ -1513,29 +1528,36 @@ class MainWindow(QMainWindow):
             self._transform.refresh()
 
     def _populate_slot_editor(self) -> None:
-        """Refresh both slot-editor tabs (mesh-mapped + orphan) for the active asset + preview."""
+        """Refresh the slot-editor tabs (mesh-mapped, face icon, orphan) for the active asset + preview."""
         if self._current_bundle is None:
             for editor in self._slot_editors:
                 editor.set_slots([])
 
+            self._right_tabs.set_page_visible(self._face_icon_editor, False)
             self._right_tabs.set_page_visible(self._orphan_slot_editor, False)
             return
 
         mode_slots = self._active_slot_names()
         mesh_mapped: dict[str, SlotRegions] = {}
         orphan: dict[str, SlotRegions] = {}
+        face_icon: dict[str, SlotRegions] = {}
 
         for name, regions in self._current_bundle.slot_regions.slots.items():
             if name not in mode_slots:
                 continue
 
-            if regions.regions:
+            if name == FACE_ICON_SLOT_NAME:
+                if regions.regions:
+                    face_icon[name] = regions
+            elif regions.regions:
                 mesh_mapped[name] = regions
             else:
                 orphan[name] = regions
 
         self._populate_one_slot_editor(self._slot_editor, mesh_mapped)
         self._populate_one_slot_editor(self._orphan_slot_editor, orphan)
+        self._populate_one_slot_editor(self._face_icon_editor, face_icon)
+        self._right_tabs.set_page_visible(self._face_icon_editor, bool(face_icon))
         self._right_tabs.set_page_visible(self._orphan_slot_editor, bool(orphan))
         self._refresh_slot_button_strip()
 
@@ -1560,6 +1582,23 @@ class MainWindow(QMainWindow):
                 )
 
             editor.set_slot_colors(slot_name, colors)
+
+        icon = slots.get(FACE_ICON_SLOT_NAME)
+        if icon is not None and icon.regions:
+            editor.set_slot_preview(FACE_ICON_SLOT_NAME, *self._face_icon_pixels(icon))
+
+    def _face_icon_pixels(self, slot: SlotRegions) -> tuple[bytes, int, int]:
+        """The icon's imported pixels, or the ones `shared.vrm` ships with."""
+        active = self._active_asset()
+        imported = active.slots.get(slot.slot_name) if active is not None else None
+        if imported is not None and imported.pixels:
+            region_pixels = imported.pixels[0]
+            return region_pixels.pixels, region_pixels.width, region_pixels.height
+
+        region = slot.regions[0]
+        width, height = region.pixel_dimensions
+        pixels = self._color_handler.default_region_pixels(self._config.iso_root, region)
+        return pixels, width, height
 
     def _slot_dimension_hint(self, slot_regions) -> str:
         """Pixel-space size hint shown next to a slot label in the editor."""
@@ -1948,19 +1987,22 @@ class MainWindow(QMainWindow):
 
         self._transform.show()
 
-    def _on_slot_reset_all_requested(self) -> None:
+    def _on_slot_reset_all_requested(self, editor: SlotEditor) -> None:
         """Bundled into a single undo macro so one Ctrl+Z reverses the whole
         Reset all, not just the last slot.
+
+        The Face icon tab resets only the icon; the other tabs leave it alone.
         """
         if self._current_bundle is None or not self._require_active_asset():
             return
 
         asset = self._active_asset()
         mode_slots = self._active_slot_names()
+        icon_tab = editor is self._face_icon_editor
 
         slots = [
             slot for name, slot in self._current_bundle.slot_regions.slots.items()
-            if name in mode_slots
+            if name in mode_slots and (name == FACE_ICON_SLOT_NAME) == icon_tab
         ]
 
         if not slots:
@@ -2722,6 +2764,8 @@ class MainWindow(QMainWindow):
         for editor in self._slot_editors:
             editor.set_slot_colors(slot.slot_name, defaults)
 
+        self._refresh_face_icon_preview(slot)
+
     def _base_clut_coord_for(
         self, asset: Paintjob | Skin, slot_name: str,
     ) -> tuple[int, int]:
@@ -2778,6 +2822,17 @@ class MainWindow(QMainWindow):
         self._push_slot_region_to_viewer(slot)
         for editor in self._slot_editors:
             editor.set_slot_colors(slot.slot_name, colors)
+
+        self._refresh_face_icon_preview(slot)
+
+    def _refresh_face_icon_preview(self, slot: SlotRegions) -> None:
+        """Reset / restore can drop or bring back the icon's imported pixels."""
+        if slot.slot_name != FACE_ICON_SLOT_NAME or not slot.regions:
+            return
+
+        self._face_icon_editor.set_slot_preview(
+            FACE_ICON_SLOT_NAME, *self._face_icon_pixels(slot),
+        )
 
     def _push_slot_region_to_viewer(self, slot) -> None:
         """Upload just the dirty rectangle of the atlas after a slot edit."""

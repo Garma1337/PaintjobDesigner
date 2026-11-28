@@ -1,6 +1,7 @@
 # coding: utf-8
 
 from paintjob_designer.models import (
+    FACE_ICON_SLOT_NAME,
     BitDepth,
     CharacterProfile,
     CharacterSlotRegions,
@@ -63,6 +64,7 @@ class SlotRegionDeriver:
 
         # Kart slots whose shared CLUT this mesh doesn't sample stay editable
         # (other characters' karts use them); empty `regions` = orphan slot.
+        # The face icon isn't on the mesh either, but its region is known.
         for slot in character.slots:
             if slot.name in result.slots:
                 continue
@@ -70,9 +72,23 @@ class SlotRegionDeriver:
             result.slots[slot.name] = SlotRegions(
                 slot_name=slot.name,
                 clut=ClutCoord(x=slot.clut.x, y=slot.clut.y),
+                regions=self.face_icon_regions(character, slot.name),
             )
 
         return result
+
+    @staticmethod
+    def face_icon_regions(character: CharacterProfile, slot_name: str) -> list[SlotRegion]:
+        icon = character.face_icon
+        if slot_name != FACE_ICON_SLOT_NAME or icon is None:
+            return []
+
+        return [SlotRegion(
+            vram_x=icon.vram_x,
+            vram_y=icon.vram_y,
+            vram_width=icon.vram_width,
+            vram_height=icon.vram_height,
+        )]
 
     def _group_layouts(
         self, mesh: CtrMesh,

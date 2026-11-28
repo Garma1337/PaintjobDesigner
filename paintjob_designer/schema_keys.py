@@ -30,6 +30,11 @@ class ProfileKey:
     CLUT_X = "x"
     CLUT_Y = "y"
     NON_PORTABLE = "non_portable"
+    FACE_ICON = "face_icon"
+    VRAM_X = "vram_x"
+    VRAM_Y = "vram_y"
+    VRAM_WIDTH = "vram_width"
+    VRAM_HEIGHT = "vram_height"
 
 
 class PaintjobKey:

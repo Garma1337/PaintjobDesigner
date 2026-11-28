@@ -5,7 +5,7 @@ import json
 import pytest
 
 
-from paintjob_designer.models import KartType
+from paintjob_designer.models import ClutCoord, FaceIcon, KartType
 from paintjob_designer.profile.loader import ProfileLoader
 
 
@@ -114,6 +114,32 @@ class TestProfileReader:
             "penta": [1, 2, 33],
             "oxide": [26, 37, 51, 57, 60],
         }
+
+    def test_reads_face_icon(self, profile_reader):
+        doc = json.loads(_profile_json())
+        doc["characters"][0]["face_icon"] = {
+            "clut": {"x": 16, "y": 251},
+            "vram_x": 368, "vram_y": 216, "vram_width": 11, "vram_height": 26,
+        }
+
+        icon = profile_reader.read(json.dumps(doc)).characters[0].face_icon
+
+        assert icon == FaceIcon(
+            clut=ClutCoord(x=16, y=251), vram_x=368, vram_y=216, vram_width=11, vram_height=26,
+        )
+
+    def test_face_icon_defaults_to_none(self, profile_reader):
+        assert profile_reader.read(_profile_json()).characters[0].face_icon is None
+
+    def test_bundled_face_icons_are_distinct(self, profile_reader):
+        # Every face is a 44x26 4bpp image with a CLUT no other icon samples.
+        profile = profile_reader.read(ProfileLoader.bundled_path().read_bytes())
+        icons = [c.face_icon for c in profile.characters]
+
+        assert all(i is not None for i in icons)
+        assert all((i.vram_width, i.vram_height) == (11, 26) for i in icons)
+        assert len({(i.clut.x, i.clut.y) for i in icons}) == len(icons)
+        assert len({(i.vram_x, i.vram_y) for i in icons}) == len(icons)
 
     def test_rejects_unknown_kart_type(self, profile_reader):
         doc = _profile_json(characters=[{

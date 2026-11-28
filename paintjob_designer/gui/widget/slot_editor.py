@@ -1,7 +1,7 @@
 # coding: utf-8
 
-from PySide6.QtCore import Signal
-from PySide6.QtGui import QCursor
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QCursor, QImage, QPixmap
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -18,6 +18,7 @@ from paintjob_designer.color.converter import ColorConverter
 from paintjob_designer.gui.widget.color_swatch import ColorSwatch
 from paintjob_designer.gui.widget.slot_row import SlotRow
 from paintjob_designer.models import PsxColor, SlotColors
+from paintjob_designer.texture.four_bpp_codec import FourBppCodec
 
 
 class SlotEditor(QWidget):
@@ -32,13 +33,24 @@ class SlotEditor(QWidget):
     # `color_index == -1` means the right-click landed on row chrome, not a swatch.
     context_requested = Signal(str, int, object)
 
-    def __init__(self, color_converter: ColorConverter, parent=None) -> None:
+    PREVIEW_SCALE = 3
+
+    def __init__(
+        self,
+        color_converter: ColorConverter,
+        codec: FourBppCodec,
+        parent=None,
+    ) -> None:
         super().__init__(parent)
         self._converter = color_converter
+        self._codec = codec
 
         self._rows: dict[str, SlotRow] = {}
         self._swatches: dict[tuple[str, int], ColorSwatch] = {}
         self._highlight_buttons: dict[str, QPushButton] = {}
+        self._colors: dict[str, list[PsxColor]] = {}
+        self._preview_labels: dict[str, QLabel] = {}
+        self._preview_pixels: dict[str, tuple[bytes, int, int]] = {}
         self._focused_slot: str | None = None
         self._strip_enabled = False
 
@@ -98,23 +110,38 @@ class SlotEditor(QWidget):
         self._sync_top_buttons()
 
     def update_color(self, slot_name: str, color_index: int, color: PsxColor) -> None:
-        swatch = self._swatches.get((slot_name, color_index))
-        if swatch is None:
+        if self._set_swatch_color(slot_name, color_index, color):
+            self._render_preview(slot_name)
+
+    def set_slot_preview(self, slot_name: str, pixels: bytes, width: int, height: int) -> None:
+        """Show `pixels` (packed 4bpp) in the slot's row, drawn with its colors."""
+        if slot_name not in self._rows:
             return
 
-        if color.is_transparent:
-            swatch.set_transparent()
-            return
+        self._preview_pixels[slot_name] = (pixels, width, height)
+        self._render_preview(slot_name)
 
-        rgb = self._converter.psx_to_rgb(color)
-        swatch.set_color(rgb.r, rgb.g, rgb.b, 0xFF)
+    def preview_pixmap(self, slot_name: str) -> QPixmap | None:
+        label = self._preview_labels.get(slot_name)
+        if label is None or label.isHidden():
+            return None
+
+        return label.pixmap()
 
     def set_slot_colors(self, slot_name: str, colors: list[PsxColor]) -> None:
+        # One preview redraw for the whole CLUT rather than one per color.
+        changed = False
         for i, color in enumerate(colors):
-            self.update_color(slot_name, i, color)
+            changed = self._set_swatch_color(slot_name, i, color) or changed
+
+        if changed:
+            self._render_preview(slot_name)
 
     def focused_slot(self) -> str | None:
         return self._focused_slot
+
+    def clear_focus(self) -> None:
+        self._set_focus(None)
 
     def set_button_strip_enabled(self, enabled: bool) -> None:
         self._strip_enabled = enabled
@@ -128,6 +155,54 @@ class SlotEditor(QWidget):
         self._rows.clear()
         self._swatches.clear()
         self._highlight_buttons.clear()
+        self._colors.clear()
+        self._preview_labels.clear()
+        self._preview_pixels.clear()
+
+    def _set_swatch_color(self, slot_name: str, color_index: int, color: PsxColor) -> bool:
+        swatch = self._swatches.get((slot_name, color_index))
+        if swatch is None:
+            return False
+
+        self._colors[slot_name][color_index] = color
+
+        if color.is_transparent:
+            swatch.set_transparent()
+        else:
+            rgb = self._converter.psx_to_rgb(color)
+            swatch.set_color(rgb.r, rgb.g, rgb.b, 0xFF)
+
+        return True
+
+    def _render_preview(self, slot_name: str) -> None:
+        preview = self._preview_pixels.get(slot_name)
+        label = self._preview_labels.get(slot_name)
+        if preview is None or label is None:
+            return
+
+        pixels, width, height = preview
+        try:
+            indices = self._codec.unpack(pixels, width * height)
+        except ValueError:
+            label.hide()
+            return
+
+        palette = [self._rgba(color) for color in self._colors[slot_name]]
+        rgba = b"".join(palette[i] for i in indices)
+        qimage = QImage(rgba, width, height, QImage.Format.Format_RGBA8888)
+        scaled = qimage.scaled(
+            width * self.PREVIEW_SCALE, height * self.PREVIEW_SCALE,
+            Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.FastTransformation,
+        )
+        label.setPixmap(QPixmap.fromImage(scaled))
+        label.show()
+
+    def _rgba(self, color: PsxColor) -> bytes:
+        if color.is_transparent:
+            return bytes(4)
+
+        rgb = self._converter.psx_to_rgb(color)
+        return bytes((rgb.r, rgb.g, rgb.b, 0xFF))
 
     def _sync_top_buttons(self) -> None:
         active = self._strip_enabled and bool(self._rows)
@@ -176,12 +251,20 @@ class SlotEditor(QWidget):
             grid.addWidget(swatch, 0, i)
             self._swatches[(slot_name, i)] = swatch
 
+        self._colors[slot_name] = [PsxColor() for _ in range(SlotColors.SIZE)]
+
         top.addLayout(grid)
         top.addStretch()
         row_layout.addLayout(top)
 
         bottom = QHBoxLayout()
         bottom.setContentsMargins(0, 0, 0, 0)
+
+        preview = QLabel()
+        preview.setToolTip("How the slot's pixels look with its current colors.")
+        preview.hide()
+        bottom.addWidget(preview)
+        self._preview_labels[slot_name] = preview
         bottom.addStretch()
 
         # Explicit toggle so opening a color picker doesn't accidentally dim

@@ -17,6 +17,7 @@ Things that aren't obvious from the UI. The basics — click a swatch, pick a co
 - [Skin Library](#skin-library)
   - [Sidebar Context Menu](#sidebar-context-menu-1)
   - [Vertex Slots Tab](#vertex-slots-tab)
+  - [Face Icon Tab](#face-icon-tab)
   - [Orphan Slots Tab](#orphan-slots-tab)
   - [Vertex Transform Panel](#vertex-transform-panel)
 - [Wheel Library](#wheel-library)
@@ -63,6 +64,8 @@ The ISO path is remembered across sessions, so you only have to do this once per
 The editor ships with one built-in profile (`config/profile.json`) for the NTSC-U release of CTR. It lists the 16 characters, which `.ctr` file each one uses, its kart type, and the CLUT of each named kart slot (`front`, `back`, `floor`, ...).
 
 Everything else is read from the ISO when it loads: every other CLUT a character's mesh samples becomes a skin slot named `extra_<x>_<y>` (its VRAM coordinate), and each slot's texture regions come from the mesh's texture layouts.
+
+The profile also places each character's face icon in `shared.vrm`, which becomes the skin slot `icon` (see [Face Icon Tab](#face-icon-tab)).
 
 ## The Sidebar Tabs
 
@@ -160,9 +163,20 @@ The Vertex slots tab is read-only in preview mode and hidden in wheel mode.
 
 Paintjobs get the Vertex slots tab too, listing the colors only the kart uses: those on faces textured with a kart-slot palette, plus colors the profile assigns to the kart (untextured kart parts, which the mesh alone can't tell apart from the character). Kart-textured faces are tinted by these colors, which is why Oxide's hoverkart stays green with a blue palette until its vertex colors change; a mid grey (127, 127, 127) leaves the texture untouched. Colors the character uses too stay on the skin. If the kart has no colors of its own, the tab is hidden in paintjob mode. Every character has its own color table, so these overrides only apply on the paintjob's **base character**: preview it on anyone else and the tab is read-only and the kart keeps its baked colors. Changing the base character clears them; the designer asks first, and **Edit → Undo** brings them back. In the Preview tab, a skin's override of the same color wins over the paintjob's.
 
+### Face Icon Tab
+
+Every skin has an `icon` slot: the character's face from the character select screen, the race HUD and the results screen. It's a 44x26 image with 16 colors of its own, edited in the **Face icon** tab after Vertex slots. It isn't on the 3D model, so the row shows the icon itself, redrawn as you edit.
+
+- **Recolor it** like any other slot: click a swatch, or use Transform, Gradient fill and Color Palettes. **All skin slots** includes the icon, so a skin-wide transform recolors the face to match.
+- **Replace it** with right-click → **Import texture...**: any 44x26 PNG, quantized to 15 colors + transparent. **Export texture...** saves the current icon as a PNG to start from. Draw it in your usual pixel-art tool.
+- **Highlight** doesn't dim the model for the icon; it only picks the slot for the transform panel's **Current slot** scope.
+- **Reset all** in this tab resets only the icon, and **Reset all** in the other tabs leaves the icon alone.
+
+The tab is read-only in preview mode and hidden for paintjobs and wheels. Whether the game shows the icon is up to the mod loading the skin; the designer only saves it.
+
 ### Orphan Slots Tab
 
-When there's anything to show, the right pane has a third tab labeled **Orphan Slots** (after CLUT slots and Vertex slots); it's hidden otherwise. It lists kart slots whose CLUT the selected character's mesh doesn't sample. Several kart slots (`rearbase`, `seattop`, `underfloor`, `steering`, ...) use one CLUT shared by every kart, and some characters' meshes don't use all of them; the slot still recolors the other karts.
+When there's anything to show, the right pane has a tab labeled **Orphan Slots** (after the other tabs); it's hidden otherwise. It lists kart slots whose CLUT the selected character's mesh doesn't sample. Several kart slots (`rearbase`, `seattop`, `underfloor`, `steering`, ...) use one CLUT shared by every kart, and some characters' meshes don't use all of them; the slot still recolors the other karts.
 
 Colors are read live from VRAM at the slot's CLUT coord, and right-click → **Transform colors...**, **Gradient fill...**, and **Apply Color Palette** all work normally. With no triangles behind them, orphan slots have no focus highlight, no dimension hint, and no texture import/export.
 
@@ -314,7 +328,7 @@ The picker also has an **alpha** slider, which only marks a color as transparent
 Color Palettes live nested inside the Paintjobs tab as a second list below the paintjob list. They're a workflow aid for paintjobs only — a saved palette is 16 PSX colors you can apply across multiple paintjob slots without re-picking.
 
 - **New** — opens an empty palette in the editor for hand-picking.
-- **From Slot** — captures the focused slot's 16 colors into a new palette. Works from either the CLUT slots or the Orphan Slots tab — whichever has a focused row.
+- **From Slot** — captures the focused slot's 16 colors into a new palette. Works from the CLUT slots, Face icon or Orphan Slots tab — whichever has a focused row.
 - **From Image...** — pick a PNG and the image is quantized to 15 colors + transparent (the same quantizer the texture importer uses), seeded into a new palette named after the file.
 - **Edit** / **Rename** / **Delete** — standard list operations.
 - **Apply** — right-click any slot row → **Apply Color Palette** → pick a saved palette. The palette's colors become that slot's colors as a single undo entry.

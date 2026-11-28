@@ -30,7 +30,7 @@ Each `.json` is a single `Skin`:
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "name": "Warpaint Crash",
   "author": "Garma",
   "character_id": "crash",
@@ -51,7 +51,7 @@ Each `.json` is a single `Skin`:
 
 | Field              | Type   | Meaning                                                                                                                                                                          |
 |--------------------|--------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `schema_version`   | int    | Always `1` currently. Consumers should reject newer versions they don't understand.                                                                                              |
+| `schema_version`   | int    | Always `2` currently. Consumers should reject newer versions they don't understand. Version 2 added the reserved `icon` slot (see [Face icon](#face-icon)); version 1 skins never have it. |
 | `name`             | string | Artist-supplied display name. May be empty.                                                                                                                                      |
 | `author`           | string | Artist-supplied author tag. May be empty.                                                                                                                                        |
 | `character_id`     | string | **Required.** The character this skin is bound to. Skin slot names key into that character's specific VRAM rects, so reusing a skin on a different character would miss/corrupt. |
@@ -96,3 +96,33 @@ Vertex override colors use plain 8-bit RGB (`r`, `g`, `b` ∈ 0–255) because g
 Skin slot names are character-specific. The designer derives them from each character's mesh when the ISO loads: every CLUT the mesh samples that isn't one of the character's kart slots (`config/profile.json`) becomes a skin slot named `extra_<vram_x>_<vram_y>` (e.g. `extra_112_253` is a CLUT at VRAM (112, 253)). This applies to Oxide too.
 
 Consumer tools should treat the slot-name set as authoritative per character; don't hard-code names that aren't in the canonical kart-slot list.
+
+The one exception is the reserved slot `icon`, described next.
+
+## Face icon
+
+The slot named `icon` is the character's face icon (character select, race HUD, results screen), not a mesh CLUT. The designer seeds it into every new skin, so consumers will see it on most skins; version 1 skins don't have it, and then the retail icon applies.
+
+- `colors` — the 16 colors of the icon's own CLUT. No other icon or mesh samples that CLUT.
+- `pixels` — empty, or one region replacing the whole icon: `width` 44, `height` 26, 4bpp like every other slot. `vram_x` / `vram_y` give where the retail icon sits in `shared.vrm`, in 16-bit VRAM columns.
+
+| Character   | CLUT (x, y) | Icon rect (vram_x, vram_y) |
+|-------------|-------------|----------------------------|
+| `crash`     | (16, 251)   | (368, 216)                 |
+| `cortex`    | (16, 252)   | (256, 216)                 |
+| `tiny`      | (16, 253)   | (267, 216)                 |
+| `coco`      | (16, 254)   | (278, 216)                 |
+| `ngin`      | (16, 255)   | (289, 216)                 |
+| `dingo`     | (32, 248)   | (300, 216)                 |
+| `polar`     | (32, 249)   | (920, 144)                 |
+| `pura`      | (32, 250)   | (931, 144)                 |
+| `roo`       | (32, 251)   | (942, 144)                 |
+| `papu`      | (32, 252)   | (896, 192)                 |
+| `joe`       | (32, 253)   | (907, 192)                 |
+| `pinstripe` | (32, 254)   | (918, 192)                 |
+| `tropy`     | (32, 255)   | (929, 192)                 |
+| `penta`     | (48, 248)   | (940, 192)                 |
+| `fakecrash` | (48, 249)   | (896, 218)                 |
+| `oxide`     | (48, 250)   | (907, 218)                 |
+
+Every rect is 11 columns x 26 rows (44x26 4bpp pixels). The values come from the icon table in the retail MPK packs and live in `config/profile.json` as each character's `face_icon`. In game, each character has one face icon that every racer of that character shares, so a consumer showing per-racer skins needs its own copy of the CLUT (and pixels) per racer rather than writing these addresses in place.

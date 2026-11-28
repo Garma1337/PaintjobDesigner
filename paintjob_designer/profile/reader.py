@@ -5,6 +5,7 @@ import json
 from paintjob_designer.models import (
     CharacterProfile,
     ClutCoord,
+    FaceIcon,
     KartType,
     Profile,
     SlotProfile,
@@ -61,16 +62,32 @@ class ProfileReader:
                 self._parse_slot(s) for s in raw.get(ProfileKey.KART_SLOTS, [])
             ],
             kart_vertex_slots=[int(i) for i in raw.get(ProfileKey.KART_VERTEX_SLOTS, [])],
+            face_icon=self._parse_face_icon(raw.get(ProfileKey.FACE_ICON)),
         )
 
     def _parse_slot(self, raw: dict) -> SlotProfile:
-        clut_raw = raw.get(ProfileKey.CLUT) or {}
-
         return SlotProfile(
             name=str(raw.get(CommonKey.NAME, "")),
-            clut=ClutCoord(
-                x=int(clut_raw.get(ProfileKey.CLUT_X, 0)),
-                y=int(clut_raw.get(ProfileKey.CLUT_Y, 0)),
-            ),
+            clut=self._parse_clut(raw),
             non_portable=bool(raw.get(ProfileKey.NON_PORTABLE, False)),
+        )
+
+    def _parse_face_icon(self, raw: dict | None) -> FaceIcon | None:
+        if not raw:
+            return None
+
+        return FaceIcon(
+            clut=self._parse_clut(raw),
+            vram_x=int(raw.get(ProfileKey.VRAM_X, 0)),
+            vram_y=int(raw.get(ProfileKey.VRAM_Y, 0)),
+            vram_width=int(raw.get(ProfileKey.VRAM_WIDTH, 0)),
+            vram_height=int(raw.get(ProfileKey.VRAM_HEIGHT, 0)),
+        )
+
+    def _parse_clut(self, raw: dict) -> ClutCoord:
+        clut_raw = raw.get(ProfileKey.CLUT) or {}
+
+        return ClutCoord(
+            x=int(clut_raw.get(ProfileKey.CLUT_X, 0)),
+            y=int(clut_raw.get(ProfileKey.CLUT_Y, 0)),
         )

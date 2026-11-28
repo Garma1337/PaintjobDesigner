@@ -18,6 +18,19 @@ class ClutCoord:
 
 
 @dataclass
+class FaceIcon:
+    """Where a character's face icon (character select, HUD, results) sits
+    in `shared.vrm`: a 4bpp image and the 16-color CLUT it alone samples.
+    The rect is in VRAM columns, 4 pixels each."""
+
+    clut: ClutCoord = field(default_factory=ClutCoord)
+    vram_x: int = 0
+    vram_y: int = 0
+    vram_width: int = 0
+    vram_height: int = 0
+
+
+@dataclass
 class SlotProfile:
     """One paintable CLUT on one character."""
 
@@ -36,6 +49,9 @@ class CharacterProfile:
     `kart_vertex_slots` lists the gouraud indices that belong to the kart even
     though untextured faces use them. Those faces have no CLUT, so the mesh
     can't tell kart from character.
+
+    `face_icon` comes from the bundled profile; the loader adds it to
+    `skin_slots` as the `icon` slot.
     """
 
     id: str = ""
@@ -45,6 +61,7 @@ class CharacterProfile:
     kart_slots: list[SlotProfile] = field(default_factory=list)
     kart_vertex_slots: list[int] = field(default_factory=list)
     skin_slots: list[SlotProfile] = field(default_factory=list)
+    face_icon: FaceIcon | None = None
 
     @property
     def slots(self) -> list[SlotProfile]:

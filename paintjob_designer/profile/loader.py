@@ -4,7 +4,13 @@ import sys
 from pathlib import Path
 
 from paintjob_designer.ctr.reader import CtrModelReader
-from paintjob_designer.models import ProfileLoadResult, SkippedCharacter
+from paintjob_designer.models import (
+    FACE_ICON_SLOT_NAME,
+    CharacterProfile,
+    ProfileLoadResult,
+    SkippedCharacter,
+    SlotProfile,
+)
 from paintjob_designer.profile.reader import ProfileReader
 from paintjob_designer.profile.skin_slot_deriver import SkinSlotDeriver
 
@@ -13,7 +19,8 @@ class ProfileLoader:
     """Loads the bundled profile and completes it against an extracted ISO.
 
     The profile file only names the kart slots; every other CLUT a
-    character's mesh samples becomes a skin slot. A legitimate NTSC-U ISO has
+    character's mesh samples becomes a skin slot, and so does the face icon
+    when the profile places one. A legitimate NTSC-U ISO has
     every character, so one that can't be loaded points at a broken or
     modified ISO: it's left out and reported, and the rest still load.
     """
@@ -38,7 +45,10 @@ class ProfileLoader:
             try:
                 data = (Path(iso_root) / character.mesh_source).read_bytes()
                 mesh = self._model_reader.read(data).meshes[0]
-                character.skin_slots = self._skin_slot_deriver.derive(mesh, character.kart_slots)
+                character.skin_slots = (
+                    self._skin_slot_deriver.derive(mesh, character.kart_slots)
+                    + self.face_icon_slots(character)
+                )
             except FileNotFoundError:
                 reason = "file is missing"
             except OSError as exc:
@@ -60,6 +70,13 @@ class ProfileLoader:
 
         profile.characters = loaded
         return ProfileLoadResult(profile=profile, skipped=skipped)
+
+    @staticmethod
+    def face_icon_slots(character: CharacterProfile) -> list[SlotProfile]:
+        if character.face_icon is None:
+            return []
+
+        return [SlotProfile(name=FACE_ICON_SLOT_NAME, clut=character.face_icon.clut)]
 
     @staticmethod
     def bundled_path() -> Path:

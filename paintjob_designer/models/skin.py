@@ -8,6 +8,8 @@ from paintjob_designer.models.asset_library import AssetLibrary
 from paintjob_designer.models.color import Rgb888
 from paintjob_designer.models.paintjob import SlotColors
 
+FACE_ICON_SLOT_NAME = "icon"
+
 
 class Skin(BaseModel):
     """A character-bound recolor: skin-slot CLUT overrides + gouraud
@@ -16,7 +18,7 @@ class Skin(BaseModel):
 
     model_config = ConfigDict(frozen=False)
 
-    SCHEMA_VERSION: ClassVar[int] = 1
+    SCHEMA_VERSION: ClassVar[int] = 2
 
     schema_version: int = SCHEMA_VERSION
     name: str = ""

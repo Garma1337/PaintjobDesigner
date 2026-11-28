@@ -1,6 +1,6 @@
 # coding: utf-8
 
-from typing import Callable
+from typing import Callable, Sequence
 
 from PySide6.QtCore import QObject
 from PySide6.QtGui import QUndoStack
@@ -36,7 +36,7 @@ class TransformPanelCoordinator(QObject):
         color_transformer: ColorTransformer,
         color_converter: ColorConverter,
         color_handler: ColorHandler,
-        slot_editor_provider: Callable[[], SlotEditor],
+        slot_editors_provider: Callable[[], Sequence[SlotEditor]],
         kart_viewer_provider: Callable[[], object],
         bundle_provider: Callable[[], object | None],
         asset_provider: Callable[[], Paintjob | Skin | None],
@@ -52,7 +52,7 @@ class TransformPanelCoordinator(QObject):
         self._converter = color_converter
         self._picker = color_picker
         self._color_handler = color_handler
-        self._slot_editor_provider = slot_editor_provider
+        self._slot_editors_provider = slot_editors_provider
         self._kart_viewer_provider = kart_viewer_provider
         self._bundle_provider = bundle_provider
         self._asset_provider = asset_provider
@@ -97,7 +97,10 @@ class TransformPanelCoordinator(QObject):
         if bundle is None or asset is None:
             return
 
-        slot_name = slot_override or self._slot_editor_provider().focused_slot()
+        slot_name = slot_override or next(
+            (e.focused_slot() for e in self._slot_editors_provider() if e.focused_slot()),
+            None,
+        )
         slot_candidates: list[TransformCandidate] = []
         if slot_name is not None:
             target_slot = bundle.slot_regions.find_slot(slot_name)
@@ -214,7 +217,7 @@ class TransformPanelCoordinator(QObject):
                 self._iso_root_provider(),
                 bundle.atlas_rgba, asset, slot, colors,
             )
-            self._slot_editor_provider().set_slot_colors(slot.slot_name, restored)
+            self._set_editor_colors(slot.slot_name, restored)
 
         # Apply grouped by slot, then a single full-atlas upload — the
         # viewer's pending-region tuple holds only the latest, so per-region
@@ -234,7 +237,7 @@ class TransformPanelCoordinator(QObject):
             )
 
             for e in slot_edits:
-                self._slot_editor_provider().update_color(
+                self._update_editor_color(
                     slot.slot_name, e.color_index, e.new_color,
                 )
 
@@ -277,7 +280,7 @@ class TransformPanelCoordinator(QObject):
                 self._iso_root_provider(),
                 bundle.atlas_rgba, asset, slot, colors,
             )
-            self._slot_editor_provider().set_slot_colors(slot.slot_name, restored)
+            self._set_editor_colors(slot.slot_name, restored)
 
         self._kart_viewer_provider().set_atlas(
             bundle.atlas_rgba, AtlasRenderer.ATLAS_WIDTH, AtlasRenderer.ATLAS_HEIGHT,
@@ -306,13 +309,21 @@ class TransformPanelCoordinator(QObject):
 
             if asset is self._asset_provider():
                 for e in slot_edits:
-                    self._slot_editor_provider().update_color(
+                    self._update_editor_color(
                         slot.slot_name, e.color_index, e.new_color,
                     )
 
         self._kart_viewer_provider().set_atlas(
             bundle.atlas_rgba, AtlasRenderer.ATLAS_WIDTH, AtlasRenderer.ATLAS_HEIGHT,
         )
+
+    def _set_editor_colors(self, slot_name: str, colors) -> None:
+        for editor in self._slot_editors_provider():
+            editor.set_slot_colors(slot_name, colors)
+
+    def _update_editor_color(self, slot_name: str, color_index: int, color) -> None:
+        for editor in self._slot_editors_provider():
+            editor.update_color(slot_name, color_index, color)
 
     def _build_candidates(self, slots) -> list[TransformCandidate]:
         asset = self._asset_provider()

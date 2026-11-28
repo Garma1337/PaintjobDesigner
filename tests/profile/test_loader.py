@@ -54,9 +54,19 @@ class TestProfileLoader:
         profile = result.profile
 
         crash = next(c for c in profile.characters if c.id == "crash")
-        assert [s.name for s in crash.skin_slots] == ["extra_304_250"]
+        assert [s.name for s in crash.skin_slots] == ["extra_304_250", "icon"]
         assert result.skipped == []
         assert model_reader.read_count == len(profile.characters)
+
+    def test_face_icon_becomes_the_icon_skin_slot(self, tmp_path):
+        loader = ProfileLoader(ProfileReader(), _FakeModelReader(), SkinSlotDeriver())
+
+        profile = loader.load(_fake_iso(tmp_path)).profile
+
+        for character in profile.characters:
+            icon = character.skin_slots[-1]
+            assert icon.name == "icon"
+            assert icon.clut == character.face_icon.clut
 
     def test_kart_slot_cluts_are_not_skin_slots(self, tmp_path):
         loader = ProfileLoader(ProfileReader(), _FakeModelReader(), SkinSlotDeriver())
