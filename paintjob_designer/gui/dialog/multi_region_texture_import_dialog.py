@@ -2,17 +2,20 @@
 
 from pathlib import Path
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QFormLayout,
     QLabel,
     QPushButton,
+    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
 
 from paintjob_designer.gui.util.dialogs import FilePicker
+from paintjob_designer.gui.util.screen_fit import ScreenFit
 
 _REGION_INDEX = "regionIndex"
 
@@ -56,7 +59,9 @@ class MultiRegionTextureImportDialog(QDialog):
         intro.setStyleSheet("color: #aaa;")
         layout.addWidget(intro)
 
-        form = QFormLayout()
+        rows = QWidget()
+        form = QFormLayout(rows)
+        form.setContentsMargins(0, 0, 0, 0)
         for i, (w, h) in enumerate(region_specs):
             row_widget = QWidget()
             row_layout = QVBoxLayout(row_widget)
@@ -76,7 +81,12 @@ class MultiRegionTextureImportDialog(QDialog):
 
             form.addRow(f"Region {i + 1} ({w}×{h}):", row_widget)
 
-        layout.addLayout(form)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setWidget(rows)
+        layout.addWidget(scroll, 1)
 
         self._buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,
@@ -86,6 +96,7 @@ class MultiRegionTextureImportDialog(QDialog):
         layout.addWidget(self._buttons)
 
         self._refresh_ok_enabled()
+        ScreenFit.resize(self, 460, layout.sizeHint().height())
 
     def chosen_paths(self) -> list[Path]:
         """Return the user's per-region picks. Caller checks `exec()` first."""

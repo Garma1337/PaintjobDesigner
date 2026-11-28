@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMenu,
     QMessageBox,
+    QScrollArea,
     QSplitter,
     QTabWidget,
     QVBoxLayout,
@@ -33,6 +34,7 @@ from paintjob_designer.gui.dialog.palette_apply_dialog import PaletteApplyDialog
 from paintjob_designer.gui.editor_mode import EditorMode
 from paintjob_designer.gui.handler.character_handler import BroughtUpCharacter
 from paintjob_designer.gui.util.disposed_after import DisposedAfter
+from paintjob_designer.gui.util.screen_fit import ScreenFit
 from paintjob_designer.gui.widget.collapsible_tab_widget import CollapsibleTabWidget
 from paintjob_designer.gui.widget.kart_viewer import NullKartViewer
 from paintjob_designer.gui.widget.slot_editor import SlotEditor
@@ -222,7 +224,7 @@ class MainWindow(QMainWindow):
             parent=self,
         )
 
-        self.resize(1440, 900)
+        ScreenFit.resize(self, 1440, 900)
         self.setAcceptDrops(True)
         self.setWindowTitle("Paintjob Designer")
 
@@ -533,7 +535,19 @@ class MainWindow(QMainWindow):
         self._right_tabs.addTab(self._orphan_slot_editor, "Orphan Slots")
         self._right_tabs.set_page_visible(self._orphan_slot_editor, False)
 
-        splitter.addWidget(sidebar_container)
+        # Scrolls instead of holding the window taller than a small screen;
+        # the tabs and the Animation panel together need about 500px.
+        sidebar_scroll = QScrollArea()
+        sidebar_scroll.setWidgetResizable(True)
+        sidebar_scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        sidebar_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        sidebar_scroll.setWidget(sidebar_container)
+        sidebar_scroll.setMinimumWidth(
+            sidebar_container.minimumSizeHint().width()
+            + sidebar_scroll.verticalScrollBar().sizeHint().width(),
+        )
+
+        splitter.addWidget(sidebar_scroll)
         splitter.addWidget(viewer_container)
         splitter.addWidget(self._right_tabs)
 

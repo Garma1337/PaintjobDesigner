@@ -343,12 +343,17 @@ Selective operations (the two Replace modes) run first, so their output is what 
 
 ### Modes
 
-- **Replace matching color** — pick a "Match" and a "Replace with" color. Every color in scope that exactly matches the Match color is rewritten.
+- **Replace matching color** — pick a "Match" and a "Replace with" color. Every color in scope with exactly the same RGB as the Match color is rewritten. The semi-transparency bit is ignored when matching, and each replaced color keeps its own, so semi-transparent texels stay semi-transparent. A transparent Match color matches nothing.
 - **Replace hue** — pick a "From hue" color, a "To hue" color, and a tolerance (0–180°). Every color whose hue is within ±tolerance of the From hue is rotated to the To hue, preserving saturation and brightness. A gradient of greens keeps its relative shading when it lands in the reds. Near-gray pixels are skipped, so whites and grays don't get tinted along with the colors you actually mean to change.
+
+  Every color in the two Replace modes has two ways to set it: click the color to open the color picker, or click **Pick** next to it and then click anywhere on screen to take that pixel's color (Esc cancels). Replace matching color only matches exact colors, and the 3D view shades its faces, so a color picked off the kart won't match unless you turn **View → Shading** off first. Picking from the slot editor's swatches always gives the exact color.
 - **Shift hue** — slider in degrees (−180° to +180°). Rotates every color around the color wheel.
-- **Shift brightness / saturation** — sliders in percent. Brightens/darkens and adds/removes saturation.
-- **RGB delta** — three sliders for red, green, and blue. Adds or subtracts per channel.
+- **Shift saturation** — slider in percent. Adds or removes saturation.
+- **Shift brightness** — slider in percent, relative to each color's own brightness. −50% halves it, so 255 becomes 128 and 40 becomes 20: dark colors darken as gently as bright ones instead of hitting black first. Positive values take the brightness that share of the way to full, so +50% goes halfway and +100% reaches full brightness.
+- **RGB delta** — three sliders for red, green, and blue, in percent, with the same relative scaling per channel.
 - **Invert colors** — flips every channel (`255 − r`, `255 − g`, `255 − b`). Parameter-less; toggle the section to apply. Auto-unchecks itself after Apply so the next batch doesn't double-invert the freshly-baked baseline.
+
+Darkening (in either mode) never takes a channel that started at 8 or more below 8. The PSX keeps 5 bits per channel, so anything below 8 becomes 0, and a color whose channels all reach 0 turns transparent. A channel that was already below 8 is left alone.
 
 The transparency sentinel (any all-zero CLUT entry) is never touched by any mode — it's a structural marker, not a real color.
 
@@ -368,6 +373,8 @@ How you opened the panel picks the starting scope:
 - Slot editor's **Transform...** button → panel opens scoped to "All kart slots" or "All skin slots" depending on the active tab.
 
 ### Live Preview and Apply
+
+The operations sit in a scrolling list, so the panel fits on small screens and **Apply** stays visible.
 
 Slider, checkbox, and picker changes stream a **live preview** straight into the asset and 3D view. There's no separate "Preview" button; what you see while dialing is the current stack. A summary line at the bottom reports how many colors would actually change.
 

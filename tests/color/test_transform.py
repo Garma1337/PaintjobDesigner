@@ -42,7 +42,7 @@ class TestTransparencySentinel:
                 hue_shift_degrees=90,
                 brightness_shift=0.5,
                 saturation_shift=-0.5,
-                rgb_delta_r=10, rgb_delta_g=10, rgb_delta_b=10,
+                rgb_shift_r=0.1, rgb_shift_g=0.1, rgb_shift_b=0.1,
             )
 
             result = transformer.transform(sentinel, params)
@@ -51,9 +51,10 @@ class TestTransparencySentinel:
                 f"sentinel must pass through unchanged for mode={mode.name}"
             )
 
-    def test_opaque_black_is_not_the_sentinel(self, transformer):
-        # stp=1 black (value=0x8000) is opaque-black, different from the
-        # transparency sentinel (value=0). Must still transform normally.
+    def test_stp_black_still_transforms(self, transformer):
+        # 0x8000 is RGB-black with the stp bit set. CTR draws it transparent
+        # just like 0x0000, but only the 0x0000 sentinel is skipped here, so
+        # 0x8000 still goes through the transform and keeps its stp bit.
         opaque_black = PsxColor(value=0x8000)
         params = TransformParams(
             mode=TransformMode.SHIFT_BRIGHTNESS,
@@ -91,19 +92,27 @@ class TestReplaceMatches:
 
         assert transformer.transform(green, params).value == green.value
 
-    def test_stp_bit_is_part_of_the_match(self, transformer, psx):
-        # Two colors with the same RGB but different stp bits must not collide
-        # — matching by full u16 preserves the CTR in-game distinction between
-        # transparent-black and opaque-black.
-        stp0_red = PsxColor(value=0x0000 | 0x1F)   # RGB=red, stp=0
-        stp1_red = PsxColor(value=0x8000 | 0x1F)   # RGB=red, stp=1
+    def test_stp_bit_is_ignored_and_kept(self, transformer, psx):
+        stp0_red = PsxColor(value=0x0000 | 0x1F)
+        stp1_red = PsxColor(value=0x8000 | 0x1F)
+        green = psx(0, 255, 0)
         params = TransformParams(
             mode=TransformMode.REPLACE_MATCHES,
             match_color=stp0_red,
+            replace_with=green,
+        )
+
+        assert transformer.transform(stp1_red, params).value == 0x8000 | green.value
+        assert transformer.transform(stp0_red, params).value == green.value
+
+    def test_transparent_match_matches_nothing(self, transformer, psx):
+        params = TransformParams(
+            mode=TransformMode.REPLACE_MATCHES,
+            match_color=PsxColor(value=0x8000),
             replace_with=psx(0, 255, 0),
         )
 
-        assert transformer.transform(stp1_red, params).value == stp1_red.value
+        assert transformer.transform(PsxColor(value=0x8000), params).value == 0x8000
 
     def test_noop_when_params_incomplete(self, transformer, psx):
         red = psx(255, 0, 0)
@@ -189,6 +198,35 @@ class TestShiftBrightness:
         assert result.g5 <= PsxColor.MAX_COMPONENT
         assert result.b5 <= PsxColor.MAX_COMPONENT
 
+    def test_darkening_is_relative_to_each_value(self, transformer, psx, color_converter):
+        color = psx(255, 40, 0)
+        params = TransformParams(
+            mode=TransformMode.SHIFT_BRIGHTNESS, brightness_shift=-0.5,
+        )
+
+        result = color_converter.psx_to_rgb(transformer.transform(color, params))
+
+        assert (result.r >> 3, result.g >> 3, result.b) == (128 >> 3, 20 >> 3, 0)
+
+    def test_darkening_stops_before_transparent(self, transformer, psx, color_converter):
+        color = psx(40, 16, 0)
+        params = TransformParams(
+            mode=TransformMode.SHIFT_BRIGHTNESS, brightness_shift=-1.0,
+        )
+
+        result = transformer.transform(color, params)
+
+        assert (result.r5, result.g5, result.b5) == (1, 1, 0)
+        assert result.value != 0
+
+    def test_brightening_goes_part_way_to_full(self, transformer, psx, color_converter):
+        grey = psx(64, 64, 64)
+        params = TransformParams(
+            mode=TransformMode.SHIFT_BRIGHTNESS, brightness_shift=1.0,
+        )
+
+        assert transformer.transform(grey, params).r5 == PsxColor.MAX_COMPONENT
+
 
 class TestShiftSaturation:
 
@@ -218,11 +256,11 @@ class TestShiftSaturation:
 
 class TestRgbDelta:
 
-    def test_adds_independently_per_channel(self, transformer, psx):
+    def test_shifts_independently_per_channel(self, transformer, psx):
         color = psx(100, 100, 100)
         params = TransformParams(
             mode=TransformMode.RGB_DELTA,
-            rgb_delta_r=50, rgb_delta_g=-50, rgb_delta_b=0,
+            rgb_shift_r=0.5, rgb_shift_g=-0.5, rgb_shift_b=0,
         )
 
         result = transformer.transform(color, params)
@@ -232,17 +270,34 @@ class TestRgbDelta:
         # Blue unchanged modulo PSX quantization — allow 1 LSB of wobble.
         assert abs(result.b5 - color.b5) <= 1
 
-    def test_clamps_to_0_255(self, transformer, psx):
-        color = psx(200, 200, 200)
+    def test_full_shift_reaches_the_ends(self, transformer, psx):
+        color = psx(200, 200, 0)
         params = TransformParams(
             mode=TransformMode.RGB_DELTA,
-            rgb_delta_r=200, rgb_delta_g=-500, rgb_delta_b=0,
+            rgb_shift_r=1.0, rgb_shift_g=-1.0, rgb_shift_b=-1.0,
         )
 
         result = transformer.transform(color, params)
 
         assert result.r5 == PsxColor.MAX_COMPONENT
-        assert result.g5 == 0
+        assert result.g5 == 1  # floored at 8, the lowest value that isn't 0
+        assert result.b5 == 0  # already 0, stays 0
+
+    def test_darkening_is_relative_to_each_value(self, transformer, psx, color_converter):
+        color = psx(255, 40, 40)
+        params = TransformParams(
+            mode=TransformMode.RGB_DELTA,
+            rgb_shift_r=-0.5, rgb_shift_g=-0.5, rgb_shift_b=0,
+        )
+
+        result = color_converter.psx_to_rgb(transformer.transform(color, params))
+
+        assert (result.r >> 3, result.g >> 3) == (128 >> 3, 20 >> 3)
+
+    def test_scale_proportionally(self):
+        assert ColorTransformer.scale_proportionally(1.0, -0.5) == 0.5
+        assert ColorTransformer.scale_proportionally(0.5, 0.5) == 0.75
+        assert ColorTransformer.scale_proportionally(0.4, 2.0) == 1.0
 
 
 class TestReplaceHue:
@@ -364,7 +419,7 @@ class TestQuantization:
                 hue_shift_degrees=37,
                 brightness_shift=0.13,
                 saturation_shift=-0.27,
-                rgb_delta_r=11, rgb_delta_g=-17, rgb_delta_b=3,
+                rgb_shift_r=0.11, rgb_shift_g=-0.17, rgb_shift_b=0.03,
             )
             result = transformer.transform(color, params)
 

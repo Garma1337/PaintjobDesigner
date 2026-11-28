@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QScrollArea,
     QSlider,
     QVBoxLayout,
     QWidget,
@@ -23,10 +24,12 @@ from paintjob_designer.color.transform import (
     TransformMode,
     TransformParams,
 )
-from paintjob_designer.constants import PSX_TRANSPARENT_VALUE, RGB_COMPONENT_MAX
+from paintjob_designer.constants import PSX_TRANSPARENT_VALUE
 from paintjob_designer.gui.command.bulk_transform_command import BulkColorEdit
+from paintjob_designer.gui.util.screen_fit import ScreenFit
 from paintjob_designer.gui.widget.color_picker import PsxColorPicker
 from paintjob_designer.gui.widget.psx_color_button import PsxColorButton
+from paintjob_designer.gui.widget.screen_color_sampler import ScreenColorSampler
 from paintjob_designer.models import Paintjob, PsxColor, SlotRegions
 
 
@@ -85,7 +88,8 @@ class TransformColorsPanel(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Transform Colors")
         self.setModal(False)
-        self.resize(420, 720)
+        self.setMinimumWidth(360)
+        ScreenFit.resize(self, 440, 760)
 
         self._transformer = color_transformer
         self._converter = color_converter
@@ -120,14 +124,13 @@ class TransformColorsPanel(QDialog):
             )
 
             section.params_changed.connect(self._on_preview_changed)
-            layout.addWidget(section)
             self._sections[mode] = section
+
+        layout.addWidget(_OperationSection.scroll_area(list(self._sections.values())), 1)
 
         self._summary_label = QLabel()
         self._summary_label.setStyleSheet("color: #aaa; padding: 4px 0;")
         layout.addWidget(self._summary_label)
-
-        layout.addStretch(1)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         self._commit_button = buttons.addButton(
@@ -323,6 +326,25 @@ class _OperationSection(QGroupBox):
         elif mode == TransformMode.INVERT:
             self._build_invert(layout)
 
+    @staticmethod
+    def scroll_area(sections: list["_OperationSection"]) -> QScrollArea:
+        """The sections stacked in a scroll area, so the dialog's buttons stay
+        on screen however tall the stack gets."""
+        content = QWidget()
+        column = QVBoxLayout(content)
+        column.setContentsMargins(0, 0, 0, 0)
+        for section in sections:
+            column.addWidget(section)
+
+        column.addStretch(1)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setWidget(content)
+        return scroll
+
     def is_enabled(self) -> bool:
         return self.isChecked()
 
@@ -363,9 +385,9 @@ class _OperationSection(QGroupBox):
         if self._mode == TransformMode.RGB_DELTA:
             return TransformParams(
                 mode=self._mode,
-                rgb_delta_r=self._rgb_r_slider.value(),
-                rgb_delta_g=self._rgb_g_slider.value(),
-                rgb_delta_b=self._rgb_b_slider.value(),
+                rgb_shift_r=self._rgb_r_slider.value() / 100.0,
+                rgb_shift_g=self._rgb_g_slider.value() / 100.0,
+                rgb_shift_b=self._rgb_b_slider.value() / 100.0,
             )
 
         # INVERT and any future parameter-less ops fall through.
@@ -392,15 +414,17 @@ class _OperationSection(QGroupBox):
 
         self._match_button = PsxColorButton(self._converter, self._picker, self._replace_match)
         self._match_button.color_picked.connect(self._on_match_picked)
-        layout.addRow("Match:", self._match_button)
+        layout.addRow("Match:", self._with_sampler(self._match_button))
 
         self._target_button = PsxColorButton(self._converter, self._picker, self._replace_target)
         self._target_button.color_picked.connect(self._on_target_picked)
-        layout.addRow("Replace with:", self._target_button)
+        layout.addRow("Replace with:", self._with_sampler(self._target_button))
 
         hint = QLabel(
-            "Every color whose u16 equals Match is replaced with Replace. The "
-            "stp bit is part of the match."
+            "Every color with the same RGB as Match is replaced with Replace. "
+            "Semi-transparency is ignored when matching, and each replaced "
+            "color keeps its own. To pick Match off the 3D view, turn "
+            "View → Shading off first, or pick it from the slot editor."
         )
         hint.setWordWrap(True)
         hint.setStyleSheet("color: #888;")
@@ -420,11 +444,11 @@ class _OperationSection(QGroupBox):
 
         self._hue_source_button = PsxColorButton(self._converter, self._picker, self._hue_source)
         self._hue_source_button.color_picked.connect(self._on_hue_source_picked)
-        layout.addRow("From hue:", self._hue_source_button)
+        layout.addRow("From hue:", self._with_sampler(self._hue_source_button))
 
         self._hue_target_button = PsxColorButton(self._converter, self._picker, self._hue_target)
         self._hue_target_button.color_picked.connect(self._on_hue_target_picked)
-        layout.addRow("To hue:", self._hue_target_button)
+        layout.addRow("To hue:", self._with_sampler(self._hue_target_button))
 
         self._hue_tolerance_slider, self._hue_tolerance_value = self._slider(
             0, 180, "°",
@@ -471,20 +495,26 @@ class _OperationSection(QGroupBox):
         layout.addRow(
             "Shift:", self._wrap(self._brightness_slider, self._brightness_value),
         )
+        layout.addRow(self._proportional_hint())
 
     def _build_rgb_delta(self, layout: QFormLayout) -> None:
-        self._rgb_r_slider, self._rgb_r_value = self._slider(
-            -RGB_COMPONENT_MAX, RGB_COMPONENT_MAX, "",
-        )
-        self._rgb_g_slider, self._rgb_g_value = self._slider(
-            -RGB_COMPONENT_MAX, RGB_COMPONENT_MAX, "",
-        )
-        self._rgb_b_slider, self._rgb_b_value = self._slider(
-            -RGB_COMPONENT_MAX, RGB_COMPONENT_MAX, "",
-        )
+        self._rgb_r_slider, self._rgb_r_value = self._slider(-100, 100, "%")
+        self._rgb_g_slider, self._rgb_g_value = self._slider(-100, 100, "%")
+        self._rgb_b_slider, self._rgb_b_value = self._slider(-100, 100, "%")
         layout.addRow("Red:", self._wrap(self._rgb_r_slider, self._rgb_r_value))
         layout.addRow("Green:", self._wrap(self._rgb_g_slider, self._rgb_g_value))
         layout.addRow("Blue:", self._wrap(self._rgb_b_slider, self._rgb_b_value))
+        layout.addRow(self._proportional_hint())
+
+    def _proportional_hint(self) -> QLabel:
+        hint = QLabel(
+            "Relative to each value: −50% halves it (255 → 128, 40 → 20), "
+            "+50% takes it halfway to full. Darkening stops at 8, below which "
+            "a color would turn transparent."
+        )
+        hint.setWordWrap(True)
+        hint.setStyleSheet("color: #888;")
+        return hint
 
     def _build_invert(self, layout: QFormLayout) -> None:
         hint = QLabel(
@@ -512,6 +542,18 @@ class _OperationSection(QGroupBox):
         slider.valueChanged.connect(lambda v: label.setText(f"{v:+d}{suffix}"))
         slider.valueChanged.connect(self.params_changed)
         return slider, label
+
+    def _with_sampler(self, button: PsxColorButton) -> QWidget:
+        sampler = ScreenColorSampler()
+        sampler.color_sampled.connect(button.apply_sampled)
+
+        wrap = QWidget()
+        layout = QHBoxLayout(wrap)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(button)
+        layout.addWidget(sampler)
+        layout.addStretch(1)
+        return wrap
 
     def _wrap(self, slider: QSlider, label: QLabel) -> QWidget:
         wrap = QWidget()

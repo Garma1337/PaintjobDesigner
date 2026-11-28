@@ -28,11 +28,13 @@ class PickCharacterDialog(QDialog):
         self.setMinimumWidth(360)
 
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel(
+        intro = QLabel(
             "Pick the character whose VRAM the new asset is seeded from. "
             "This becomes the asset's base — Reset reverts edits to this "
             "character's CLUTs.",
-        ))
+        )
+        intro.setWordWrap(True)
+        layout.addWidget(intro)
 
         form = QFormLayout()
         self._combo = QComboBox()

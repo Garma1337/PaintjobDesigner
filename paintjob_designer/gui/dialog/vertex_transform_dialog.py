@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 
 from paintjob_designer.color.converter import ColorConverter
 from paintjob_designer.color.transform import ColorTransformer
+from paintjob_designer.gui.util.screen_fit import ScreenFit
 from paintjob_designer.gui.widget.color_picker import PsxColorPicker
 from paintjob_designer.gui.widget.transform_panel import (
     _MODE_LABELS,
@@ -42,7 +43,8 @@ class VertexTransformDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Transform Vertex Colors")
         self.setModal(False)
-        self.setMinimumWidth(420)
+        self.setMinimumWidth(360)
+        ScreenFit.resize(self, 440, 800)
 
         self._transformer = color_transformer
         self._converter = color_converter
@@ -77,14 +79,13 @@ class VertexTransformDialog(QDialog):
             )
 
             section.params_changed.connect(self._on_params_changed)
-            layout.addWidget(section)
             self._sections[mode] = section
+
+        layout.addWidget(_OperationSection.scroll_area(list(self._sections.values())), 1)
 
         self._summary_label = QLabel()
         self._summary_label.setStyleSheet("color: #aaa; padding: 4px 0;")
         layout.addWidget(self._summary_label)
-
-        layout.addStretch(1)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         self._commit_button = buttons.addButton(

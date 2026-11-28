@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from paintjob_designer.color.converter import ColorConverter
+from paintjob_designer.gui.util.screen_fit import ScreenFit
 from paintjob_designer.models import Palette, PsxColor
 
 
@@ -154,7 +155,7 @@ class PaletteApplyDialog(QDialog):
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 
-        self.resize(420, 520)
+        ScreenFit.resize(self, 420, 520)
 
     def _on_rows_moved(self) -> None:
         self._list.viewport().update()

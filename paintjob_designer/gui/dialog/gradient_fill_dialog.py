@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 from paintjob_designer.color.converter import ColorConverter
 from paintjob_designer.color.gradient import GradientGenerator, GradientSpace
 from paintjob_designer.constants import PSX_TRANSPARENT_VALUE
+from paintjob_designer.gui.util.screen_fit import ScreenFit
 from paintjob_designer.gui.widget.color_picker import PsxColorPicker
 from paintjob_designer.gui.widget.psx_color_button import PsxColorButton
 from paintjob_designer.models import PsxColor, SlotColors
@@ -36,7 +37,7 @@ class GradientFillDialog(QDialog):
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle("Gradient Fill")
-        self.resize(520, 380)
+        ScreenFit.resize(self, 520, 380)
 
         self._slot_name = slot_name
         self._current_colors = list(current_colors)
