@@ -16,7 +16,7 @@ class TestSkinWriter:
 
         doc = json.loads(skin_writer.serialize(skin))
 
-        assert doc["schema_version"] == 2
+        assert doc["schema_version"] == 1
         assert doc["name"] == "Crash skin"
         assert doc["author"] == "Garma"
         assert doc["character_id"] == "crash"

@@ -30,7 +30,7 @@ Each `.json` is a single `Skin`:
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 1,
   "name": "Warpaint Crash",
   "author": "Garma",
   "character_id": "crash",
@@ -51,7 +51,7 @@ Each `.json` is a single `Skin`:
 
 | Field              | Type   | Meaning                                                                                                                                                                          |
 |--------------------|--------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `schema_version`   | int    | Always `2` currently. Consumers should reject newer versions they don't understand. Version 2 added the reserved `icon` slot (see [Face icon](#face-icon)); version 1 skins never have it. |
+| `schema_version`   | int    | Always `1` currently. Consumers should reject newer versions they don't understand.                                                                                              |
 | `name`             | string | Artist-supplied display name. May be empty.                                                                                                                                      |
 | `author`           | string | Artist-supplied author tag. May be empty.                                                                                                                                        |
 | `character_id`     | string | **Required.** The character this skin is bound to. Skin slot names key into that character's specific VRAM rects, so reusing a skin on a different character would miss/corrupt. |
@@ -101,7 +101,7 @@ The one exception is the reserved slot `icon`, described next.
 
 ## Face icon
 
-The slot named `icon` is the character's face icon (character select, race HUD, results screen), not a mesh CLUT. The designer seeds it into every new skin, so consumers will see it on most skins; version 1 skins don't have it, and then the retail icon applies.
+The slot named `icon` is the character's face icon (character select, race HUD, results screen), not a mesh CLUT. The designer seeds it into every new skin, so consumers will see it on most skins; skins saved by older versions don't have it, and then the retail icon applies. The slot was added without changing `schema_version`: it has the same shape as every other slot.
 
 - `colors` — the 16 colors of the icon's own CLUT. No other icon or mesh samples that CLUT.
 - `pixels` — empty, or one region replacing the whole icon: `width` 44, `height` 26, 4bpp like every other slot. `vram_x` / `vram_y` give where the retail icon sits in `shared.vrm`, in 16-bit VRAM columns.

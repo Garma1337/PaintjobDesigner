@@ -18,7 +18,7 @@ class Skin(BaseModel):
 
     model_config = ConfigDict(frozen=False)
 
-    SCHEMA_VERSION: ClassVar[int] = 2
+    SCHEMA_VERSION: ClassVar[int] = 1
 
     schema_version: int = SCHEMA_VERSION
     name: str = ""

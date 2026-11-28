@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from paintjob_designer.models import Rgb888, Skin, SlotColors
+from paintjob_designer.models import Rgb888, SlotColors
 
 
 def _colors_only_slot() -> dict:
@@ -36,7 +36,7 @@ class TestSkinReader:
         skin = skin_reader.read(_skin_json())
 
         # Reader normalizes the in-memory schema_version to current.
-        assert skin.schema_version == Skin.SCHEMA_VERSION == 2
+        assert skin.schema_version == 1
         assert skin.name == "Crash with red shirt"
         assert skin.author == "Garma"
         assert skin.character_id == "crash"
