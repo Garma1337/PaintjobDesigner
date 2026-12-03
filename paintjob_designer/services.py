@@ -10,6 +10,7 @@ container.register_lazy("config_store", "paintjob_designer.config.store:ConfigSt
 container.register_lazy("iso_root_validator", "paintjob_designer.config.iso_root_validator:IsoRootValidator")
 container.register_lazy("slugifier", "paintjob_designer.core:Slugifier")
 container.register_lazy("app_icon", "paintjob_designer.gui.app_icon:AppIcon")
+container.register_lazy("stylesheet_loader", "paintjob_designer.gui.stylesheet_loader:StylesheetLoader")
 
 container.register_lazy("color_converter", "paintjob_designer.color.converter:ColorConverter")
 container.register_lazy(

@@ -1,9 +1,6 @@
 # coding: utf-8
 
 from PySide6.QtWidgets import (
-    QDialog,
-    QDialogButtonBox,
-    QFormLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -16,6 +13,7 @@ from PySide6.QtWidgets import (
 
 from paintjob_designer.color.converter import ColorConverter
 from paintjob_designer.constants import CLUT_PALETTE_SIZE
+from paintjob_designer.gui.dialog.styled_dialog import StyledDialog
 from paintjob_designer.gui.util.screen_fit import ScreenFit
 from paintjob_designer.gui.widget.color_picker import PsxColorPicker
 from paintjob_designer.gui.widget.psx_color_button import PsxColorButton
@@ -25,7 +23,7 @@ _MAX_COLORS = CLUT_PALETTE_SIZE
 _COLOR_INDEX = "colorIndex"
 
 
-class PaletteEditDialog(QDialog):
+class PaletteEditDialog(StyledDialog):
     """Name + ordered color list editor for one `Palette`."""
 
     def __init__(
@@ -35,8 +33,7 @@ class PaletteEditDialog(QDialog):
         color_picker: PsxColorPicker,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__(parent)
-        self.setWindowTitle("Edit palette")
+        super().__init__(parent, "Edit palette")
         self._converter = color_converter
         self._picker = color_picker
 
@@ -46,41 +43,35 @@ class PaletteEditDialog(QDialog):
             PsxColor(value=c.value) for c in palette.colors
         ]
 
-        layout = QVBoxLayout(self)
+        self.add_header("Edit palette")
 
-        form = QFormLayout()
+        form = self.form()
         form.addRow("Name:", self._name_edit)
-        layout.addLayout(form)
+        self._body.addLayout(form)
+        self._body.addWidget(self.section_title("Colors"))
 
-        layout.addWidget(QLabel(
-            "Colors (drag order determines slot mapping on apply; "
-            f"max {_MAX_COLORS}):"
+        self._body.addWidget(self.hint(
+            f"Their order is the slot mapping on apply. At most {_MAX_COLORS}.",
         ))
 
         self._colors_container = QWidget()
         self._colors_layout = QVBoxLayout(self._colors_container)
-        self._colors_layout.setContentsMargins(0, 0, 0, 0)
+        self._colors_layout.setContentsMargins(8, 8, 8, 8)
         self._colors_layout.setSpacing(4)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(self._colors_container)
-        scroll.setMinimumHeight(260)
-        layout.addWidget(scroll, 1)
+        scroll.setMinimumHeight(180)
+        self._body.addWidget(scroll, 1)
 
         add_row = QHBoxLayout()
-        self._add_button = QPushButton("Add color")
-        self._add_button.clicked.connect(self._on_add_clicked)
+        self._add_button = self.action_button("➕  Add color", self._on_add_clicked)
         add_row.addWidget(self._add_button)
         add_row.addStretch()
-        layout.addLayout(add_row)
+        self._body.addLayout(add_row)
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
-        )
-        buttons.accepted.connect(self._on_accept)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+        self.add_footer("💾  Save", self._on_accept)
 
         self._rebuild_color_rows()
         ScreenFit.resize(self, 480, 540)
@@ -140,6 +131,7 @@ class PaletteEditDialog(QDialog):
 
         up = QPushButton("▲")
         up.setFixedWidth(28)
+        up.setProperty("iconOnly", True)
         up.setEnabled(index > 0)
         up.setProperty(_COLOR_INDEX, index)
         up.clicked.connect(self._on_move_up)
@@ -147,6 +139,7 @@ class PaletteEditDialog(QDialog):
 
         down = QPushButton("▼")
         down.setFixedWidth(28)
+        down.setProperty("iconOnly", True)
         down.setEnabled(index < len(self._colors) - 1)
         down.setProperty(_COLOR_INDEX, index)
         down.clicked.connect(self._on_move_down)
@@ -154,6 +147,7 @@ class PaletteEditDialog(QDialog):
 
         remove = QPushButton("✕")
         remove.setFixedWidth(28)
+        remove.setProperty("iconOnly", True)
         remove.setToolTip("Remove this color")
         remove.setProperty(_COLOR_INDEX, index)
         remove.clicked.connect(self._on_remove)

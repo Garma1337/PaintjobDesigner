@@ -442,7 +442,7 @@ class MainWindow(QMainWindow):
         # they're palette-heavy and shrink it otherwise.
         paintjobs_tab = QWidget()
         paintjobs_tab_layout = QVBoxLayout(paintjobs_tab)
-        paintjobs_tab_layout.setContentsMargins(0, 0, 0, 0)
+        paintjobs_tab_layout.setContentsMargins(0, 0, 0, 6)
         paintjobs_tab_layout.setSpacing(4)
 
         paintjobs_inner_split = QSplitter(Qt.Orientation.Vertical)
@@ -450,10 +450,10 @@ class MainWindow(QMainWindow):
 
         palette_section = QWidget()
         palette_section_layout = QVBoxLayout(palette_section)
-        palette_section_layout.setContentsMargins(0, 0, 0, 0)
-        palette_section_layout.setSpacing(2)
+        palette_section_layout.setContentsMargins(6, 4, 6, 0)
+        palette_section_layout.setSpacing(4)
         palette_header = QLabel("Color Palettes")
-        palette_header.setStyleSheet("color: #aaa; padding: 2px 4px;")
+        palette_header.setObjectName("sectionTitle")
         palette_section_layout.addWidget(palette_header)
         palette_section_layout.addWidget(self._palette_sidebar, 1)
         paintjobs_inner_split.addWidget(palette_section)
@@ -463,10 +463,13 @@ class MainWindow(QMainWindow):
         paintjobs_tab_layout.addWidget(paintjobs_inner_split, 1)
 
         self._sidebar_tabs = QTabWidget()
-        self._sidebar_tabs.addTab(paintjobs_tab, "Paintjobs")
-        self._sidebar_tabs.addTab(self._skin_sidebar, "Skins")
-        self._sidebar_tabs.addTab(self._wheel_sidebar, "Wheels")
-        self._sidebar_tabs.addTab(self._preview_sidebar, "Preview")
+        self._sidebar_tabs.setObjectName("sidebarTabs")
+        self._sidebar_tabs.setUsesScrollButtons(False)
+        self._sidebar_tabs.tabBar().setElideMode(Qt.TextElideMode.ElideNone)
+        self._sidebar_tabs.addTab(paintjobs_tab, "🖌️ Paintjobs")
+        self._sidebar_tabs.addTab(self._skin_sidebar, "👕 Skins")
+        self._sidebar_tabs.addTab(self._wheel_sidebar, "🔘 Wheels")
+        self._sidebar_tabs.addTab(self._preview_sidebar, "👁️ Preview")
         self._sidebar_tabs.currentChanged.connect(self._on_sidebar_tab_changed)
         sidebar_layout.addWidget(self._sidebar_tabs, 1)
         sidebar_layout.addWidget(self._animation.panel)
@@ -534,12 +537,17 @@ class MainWindow(QMainWindow):
         )
 
         self._right_tabs = CollapsibleTabWidget()
-        self._right_tabs.addTab(self._slot_editor, "CLUT slots")
-        self._right_tabs.addTab(self._vertex_editor, "Vertex slots")
-        self._right_tabs.addTab(self._face_icon_editor, "Face icon")
-        self._right_tabs.addTab(self._orphan_slot_editor, "Orphan Slots")
+        self._right_tabs.addTab(self._slot_editor, "🎨 CLUT slots")
+        self._right_tabs.addTab(self._vertex_editor, "📐 Vertex slots")
+        self._right_tabs.addTab(self._face_icon_editor, "👤 Face icon")
+        self._right_tabs.addTab(self._orphan_slot_editor, "🧩 Orphan Slots")
         self._right_tabs.set_page_visible(self._face_icon_editor, False)
         self._right_tabs.set_page_visible(self._orphan_slot_editor, False)
+
+        right_container = QWidget()
+        right_layout = QVBoxLayout(right_container)
+        right_layout.setContentsMargins(8, 8, 8, 8)
+        right_layout.addWidget(self._right_tabs)
 
         # Scrolls instead of holding the window taller than a small screen;
         # the tabs and the Animation panel together need about 500px.
@@ -555,7 +563,7 @@ class MainWindow(QMainWindow):
 
         splitter.addWidget(sidebar_scroll)
         splitter.addWidget(viewer_container)
-        splitter.addWidget(self._right_tabs)
+        splitter.addWidget(right_container)
 
         # Stored so `_on_gl_init_failed` can swap the viewer for a placeholder.
         self._splitter = splitter
@@ -564,7 +572,7 @@ class MainWindow(QMainWindow):
         splitter.setStretchFactor(0, 0)
         splitter.setStretchFactor(1, 1)
         splitter.setStretchFactor(2, 0)
-        splitter.setSizes([240, 600, 600])
+        splitter.setSizes([350, 516, 572])
 
         self.setCentralWidget(splitter)
         self.setWindowTitle("Paintjob Designer")
@@ -1014,7 +1022,7 @@ class MainWindow(QMainWindow):
         )
         placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
         placeholder.setWordWrap(True)
-        placeholder.setStyleSheet("QLabel { background: #1f2024; color: #cccccc; padding: 24px; }")
+        placeholder.setObjectName("viewerPlaceholder")
 
         # The viewer is wrapped in a container that also holds the preview-
         # character combo above it. Replace just the viewer, not the whole
@@ -1904,7 +1912,7 @@ class MainWindow(QMainWindow):
 
         menu = QMenu(self)
 
-        reset_action = menu.addAction("Reset to baked color")
+        reset_action = menu.addAction("↩️  Reset to baked color")
         reset_action.setEnabled(index in asset.vertex_overrides)
         reset_action.triggered.connect(
             lambda: self._on_vertex_reset_requested(index),
@@ -2155,7 +2163,7 @@ class MainWindow(QMainWindow):
 
         menu = QMenu(self)
         menu.addAction(
-            "Transform colors...",
+            "🎚️  Transform colors...",
             lambda: self._transform.show(slot_override=slot_name),
         )
 
@@ -2164,7 +2172,7 @@ class MainWindow(QMainWindow):
         # per-swatch one.
         if color_index < 0:
             menu.addAction(
-                "Gradient fill...",
+                "🌈  Gradient fill...",
                 lambda: self._open_gradient_fill_dialog(slot_name),
             )
 
@@ -2175,12 +2183,12 @@ class MainWindow(QMainWindow):
 
                 if not self._slot_is_non_portable(slot_name):
                     menu.addAction(
-                        "Import texture...",
+                        "📥  Import texture...",
                         lambda: self._on_import_slot_texture(slot_name),
                     )
 
                 menu.addAction(
-                    "Export texture...",
+                    "📤  Export texture...",
                     lambda: self._on_export_slot_texture(slot_name),
                 )
 
@@ -2192,7 +2200,7 @@ class MainWindow(QMainWindow):
                 ):
                     self._add_rotate_texture_submenu(menu, slot_name)
                     menu.addAction(
-                        "Remove imported texture",
+                        "🗑️  Remove imported texture",
                         lambda: self._on_remove_slot_texture(slot_name),
                     )
 
@@ -2201,7 +2209,7 @@ class MainWindow(QMainWindow):
 
     def _add_apply_palette_submenu(self, menu: QMenu, slot_name: str) -> None:
         """Append an "Apply Color Palette" submenu listing every saved palette."""
-        submenu = menu.addMenu("Apply Color Palette")
+        submenu = menu.addMenu("🎨  Apply Color Palette")
         palettes = self._palette_library.palettes
 
         if not palettes:

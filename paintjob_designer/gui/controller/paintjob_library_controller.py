@@ -278,12 +278,12 @@ class PaintjobLibraryController(LibraryController[Paintjob, PaintjobLibrary]):
 
         paintjob = self._library.paintjobs[index]
         menu = QMenu(self._parent_widget)
-        menu.addAction("Edit metadata...", lambda: self.edit_metadata(index))
+        menu.addAction("📝  Edit metadata...", lambda: self.edit_metadata(index))
         menu.addSeparator()
-        menu.addAction("Export as JSON...", lambda: self.export_one(paintjob))
-        menu.addAction("Replace from JSON...", lambda: self.replace_from_file(index))
+        menu.addAction("📤  Export as JSON...", lambda: self.export_one(paintjob))
+        menu.addAction("🔄  Replace from JSON...", lambda: self.replace_from_file(index))
         menu.addSeparator()
-        menu.addAction("Delete", lambda: self.delete(index))
+        menu.addAction("🗑️  Delete", lambda: self.delete(index))
         menu.exec(global_pos)
         menu.deleteLater()
 

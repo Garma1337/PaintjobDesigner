@@ -43,7 +43,7 @@ class PreviewSidebar(QWidget):
             "Wheels tab to make changes.",
         )
         intro.setWordWrap(True)
-        intro.setStyleSheet("color: #aaa;")
+        intro.setObjectName("dialogHint")
         layout.addWidget(intro)
 
         form = QFormLayout()

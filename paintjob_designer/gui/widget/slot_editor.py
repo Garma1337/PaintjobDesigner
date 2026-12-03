@@ -3,7 +3,6 @@
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QCursor, QImage, QPixmap
 from PySide6.QtWidgets import (
-    QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -60,7 +59,7 @@ class SlotEditor(QWidget):
 
         button_row = QHBoxLayout()
         button_row.setContentsMargins(8, 6, 8, 0)
-        self._transform_button = QPushButton("Transform...")
+        self._transform_button = QPushButton("🎚️  Transform...")
         self._transform_button.setToolTip(
             "Open the Transform Colors panel to bulk-rewrite slot colors "
             "via hue / saturation / brightness / RGB pipelines.",
@@ -68,7 +67,7 @@ class SlotEditor(QWidget):
         self._transform_button.clicked.connect(self.transform_requested)
         button_row.addWidget(self._transform_button)
 
-        self._reset_all_button = QPushButton("Reset all")
+        self._reset_all_button = QPushButton("↩️  Reset all")
         self._reset_all_button.setToolTip(
             "Revert every slot in the active asset to the default CLUT "
             "colors from the ISO.",
@@ -213,7 +212,6 @@ class SlotEditor(QWidget):
         self, slot_name: str, dimension_hint: str | None = None,
     ) -> SlotRow:
         row = SlotRow()
-        row.setFrameShape(QFrame.Shape.StyledPanel)
         row.right_clicked.connect(
             lambda name=slot_name: self.context_requested.emit(name, -1, QCursor.pos()),
         )
@@ -221,8 +219,8 @@ class SlotEditor(QWidget):
         # Buttons live under (not beside) the swatches so the grid keeps
         # full row width when the window narrows.
         row_layout = QVBoxLayout(row)
-        row_layout.setContentsMargins(6, 4, 6, 4)
-        row_layout.setSpacing(4)
+        row_layout.setContentsMargins(8, 8, 8, 8)
+        row_layout.setSpacing(6)
 
         top = QHBoxLayout()
         top.setContentsMargins(0, 0, 0, 0)
@@ -232,6 +230,7 @@ class SlotEditor(QWidget):
             label_text = f"{slot_name}  ({dimension_hint})"
 
         label = QLabel(label_text)
+        label.setObjectName("slotName")
         label.setMinimumWidth(120)
         label.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred)
         top.addWidget(label)
@@ -269,20 +268,20 @@ class SlotEditor(QWidget):
 
         # Explicit toggle so opening a color picker doesn't accidentally dim
         # the kart. At most one slot is highlighted at a time.
-        highlight_button = QPushButton("Highlight")
+        highlight_button = QPushButton("👁️  Highlight")
         highlight_button.setCheckable(True)
         highlight_button.setToolTip(
             "Dim every kart face that doesn't sample this slot, so you can "
             "see exactly where these 16 colors land on the model.",
         )
-        highlight_button.setFixedHeight(22)
+        highlight_button.setProperty("compact", True)
         highlight_button.clicked.connect(self._emit_highlight_toggle(slot_name))
         bottom.addWidget(highlight_button)
         self._highlight_buttons[slot_name] = highlight_button
 
-        reset_button = QPushButton("Reset")
+        reset_button = QPushButton("↩️  Reset")
         reset_button.setToolTip("Revert this slot to the default CLUT colors from the ISO.")
-        reset_button.setFixedHeight(22)
+        reset_button.setProperty("compact", True)
         reset_button.clicked.connect(self._emit_reset(slot_name))
         bottom.addWidget(reset_button)
 

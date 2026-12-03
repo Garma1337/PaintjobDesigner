@@ -4,26 +4,22 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QComboBox,
-    QDialog,
-    QDialogButtonBox,
-    QFormLayout,
     QFrame,
-    QLabel,
     QSpinBox,
-    QVBoxLayout,
     QWidget,
 )
 
 from paintjob_designer.color.converter import ColorConverter
 from paintjob_designer.color.gradient import GradientGenerator, GradientSpace
 from paintjob_designer.constants import PSX_TRANSPARENT_VALUE
+from paintjob_designer.gui.dialog.styled_dialog import StyledDialog
 from paintjob_designer.gui.util.screen_fit import ScreenFit
 from paintjob_designer.gui.widget.color_picker import PsxColorPicker
 from paintjob_designer.gui.widget.psx_color_button import PsxColorButton
 from paintjob_designer.models import PsxColor, SlotColors
 
 
-class GradientFillDialog(QDialog):
+class GradientFillDialog(StyledDialog):
     """Fill a contiguous range of a slot's 16 CLUT entries with a gradient."""
 
     def __init__(
@@ -35,9 +31,8 @@ class GradientFillDialog(QDialog):
         color_picker: PsxColorPicker,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__(parent)
-        self.setWindowTitle("Gradient Fill")
-        ScreenFit.resize(self, 520, 380)
+        super().__init__(parent, "Gradient Fill")
+        ScreenFit.resize(self, 560, 440)
 
         self._slot_name = slot_name
         self._current_colors = list(current_colors)
@@ -47,14 +42,13 @@ class GradientFillDialog(QDialog):
 
         self._result: list[tuple[int, PsxColor]] = []
 
-        layout = QVBoxLayout(self)
-
-        layout.addWidget(QLabel(
+        self.add_header(
+            "Gradient fill",
             f"Fill a range of slot <b>{slot_name}</b>'s 16 colors with a gradient "
             f"between two endpoints.",
-        ))
+        )
 
-        form = QFormLayout()
+        form = self.form()
 
         # Default endpoints: index 0's color (often transparent on PSX) is a
         # bad default, so start from the slot's first non-sentinel entry and
@@ -91,20 +85,14 @@ class GradientFillDialog(QDialog):
         self._space_combo.currentIndexChanged.connect(self._refresh_preview)
         form.addRow("Color space:", self._space_combo)
 
-        layout.addLayout(form)
+        self._body.addLayout(form)
 
-        layout.addWidget(QLabel("Preview:"))
+        self._body.addWidget(self.section_title("Preview"))
         self._preview = _GradientPreview(self._converter)
-        layout.addWidget(self._preview)
+        self._body.addWidget(self._preview)
+        self._body.addStretch(1)
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Apply
-            | QDialogButtonBox.StandardButton.Cancel,
-        )
-        self._apply_button = buttons.button(QDialogButtonBox.StandardButton.Apply)
-        self._apply_button.clicked.connect(self._on_apply)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+        self.add_footer("✔️  Apply", self._on_apply)
 
         self._refresh_preview()
 

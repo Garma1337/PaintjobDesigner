@@ -3,7 +3,7 @@
 // Half-Lambert wrap so the dark side isn't pitch-black; an ambient floor keeps
 // triangles facing away from the light still legible.
 
-in vec2 v_uv;
+centroid in vec2 v_uv;
 in vec3 v_normal;
 in float v_highlight;
 in vec3 v_vcolor;

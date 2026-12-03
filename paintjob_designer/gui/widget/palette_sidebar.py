@@ -24,8 +24,8 @@ class _PaletteRowDelegate(QStyledItemDelegate):
 
     PALETTE_ROLE = Qt.ItemDataRole.UserRole + 1
 
-    _PADDING_X = 6
-    _PADDING_Y = 4
+    _PADDING_X = 8
+    _PADDING_Y = 5
     _LINE_GAP = 3
     _CHIP_SIZE = 12
     _CHIP_GAP = 2
@@ -158,19 +158,22 @@ class PaletteSidebar(QWidget):
 
         button_row_1 = QHBoxLayout()
         button_row_1.setContentsMargins(0, 0, 0, 0)
-        self._new_button = QPushButton("New")
+        self._new_button = QPushButton("➕  New")
+        self._new_button.setProperty("compact", True)
         self._new_button.setToolTip("Create an empty palette — edit it to add colors.")
         self._new_button.clicked.connect(self.new_palette_requested)
         button_row_1.addWidget(self._new_button)
 
-        self._save_slot_button = QPushButton("From Slot")
+        self._save_slot_button = QPushButton("🎨  From Slot")
+        self._save_slot_button.setProperty("compact", True)
         self._save_slot_button.setToolTip(
             "Save the currently-focused slot's 16 colors as a new palette.",
         )
         self._save_slot_button.clicked.connect(self.save_from_slot_requested)
         button_row_1.addWidget(self._save_slot_button)
 
-        self._save_image_button = QPushButton("From Image...")
+        self._save_image_button = QPushButton("🖼️  From Image...")
+        self._save_image_button.setProperty("compact", True)
         self._save_image_button.setToolTip(
             "Quantize a PNG down to 16 PSX colors and save it as a new palette.",
         )
@@ -182,14 +185,16 @@ class PaletteSidebar(QWidget):
 
         button_row_2 = QHBoxLayout()
         button_row_2.setContentsMargins(0, 0, 0, 0)
-        self._edit_button = QPushButton("Edit")
+        self._edit_button = QPushButton("📝  Edit")
+        self._edit_button.setProperty("compact", True)
         self._edit_button.setToolTip(
             "Rename and edit the colors of the selected palette.",
         )
         self._edit_button.clicked.connect(self._on_edit_clicked)
         button_row_2.addWidget(self._edit_button)
 
-        self._delete_button = QPushButton("Delete")
+        self._delete_button = QPushButton("🗑️  Delete")
+        self._delete_button.setProperty("compact", True)
         self._delete_button.setToolTip("Remove the selected palette from the library.")
         self._delete_button.clicked.connect(self._on_delete_clicked)
         button_row_2.addWidget(self._delete_button)
@@ -245,10 +250,10 @@ class PaletteSidebar(QWidget):
         global_pos = self._list.viewport().mapToGlobal(local_pos)
 
         menu = QMenu(self)
-        menu.addAction("Rename...", lambda: self.rename_palette_requested.emit(row))
-        menu.addAction("Edit...", lambda: self.edit_palette_requested.emit(row))
+        menu.addAction("🏷️  Rename...", lambda: self.rename_palette_requested.emit(row))
+        menu.addAction("📝  Edit...", lambda: self.edit_palette_requested.emit(row))
         menu.addSeparator()
-        menu.addAction("Delete", lambda: self.delete_palette_requested.emit(row))
+        menu.addAction("🗑️  Delete", lambda: self.delete_palette_requested.emit(row))
         menu.exec(global_pos)
         menu.deleteLater()
 

@@ -3,15 +3,12 @@
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QCheckBox,
-    QDialog,
-    QDialogButtonBox,
-    QLabel,
-    QVBoxLayout,
     QWidget,
 )
 
 from paintjob_designer.color.converter import ColorConverter
 from paintjob_designer.color.transform import ColorTransformer
+from paintjob_designer.gui.dialog.styled_dialog import StyledDialog
 from paintjob_designer.gui.util.screen_fit import ScreenFit
 from paintjob_designer.gui.widget.color_picker import PsxColorPicker
 from paintjob_designer.gui.widget.transform_panel import (
@@ -22,7 +19,7 @@ from paintjob_designer.gui.widget.transform_panel import (
 from paintjob_designer.models import Rgb888
 
 
-class VertexTransformDialog(QDialog):
+class VertexTransformDialog(StyledDialog):
     """Modeless panel for stacking transforms on an asset's gouraud vertex
     colors. Mirrors `TransformColorsPanel`'s Apply / Close lifecycle.
     """
@@ -40,11 +37,10 @@ class VertexTransformDialog(QDialog):
         color_picker: PsxColorPicker,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__(parent)
-        self.setWindowTitle("Transform Vertex Colors")
+        super().__init__(parent, "Transform Vertex Colors")
         self.setModal(False)
         self.setMinimumWidth(360)
-        ScreenFit.resize(self, 440, 800)
+        ScreenFit.resize(self, 480, 800)
 
         self._transformer = color_transformer
         self._converter = color_converter
@@ -52,12 +48,7 @@ class VertexTransformDialog(QDialog):
         self._skin_indices: set[int] = set()
         self._shared_indices: set[int] = set()
 
-        layout = QVBoxLayout(self)
-
-        self._intro = QLabel()
-        self._intro.setWordWrap(True)
-        self._intro.setStyleSheet("color: #aaa;")
-        layout.addWidget(self._intro)
+        self._intro = self.add_header("Transform vertex colors")
 
         self._include_kart = QCheckBox("Include colors shared with the kart")
         self._include_kart.setChecked(False)
@@ -67,7 +58,7 @@ class VertexTransformDialog(QDialog):
             "changing them also tints the kart in-game.",
         )
         self._include_kart.toggled.connect(self._on_scope_changed)
-        layout.addWidget(self._include_kart)
+        self._body.addWidget(self._include_kart)
 
         self._sections: dict[object, _OperationSection] = {}
         for mode in _PIPELINE:
@@ -81,21 +72,11 @@ class VertexTransformDialog(QDialog):
             section.params_changed.connect(self._on_params_changed)
             self._sections[mode] = section
 
-        layout.addWidget(_OperationSection.scroll_area(list(self._sections.values())), 1)
+        self._body.addWidget(_OperationSection.scroll_area(list(self._sections.values())), 1)
 
-        self._summary_label = QLabel()
-        self._summary_label.setStyleSheet("color: #aaa; padding: 4px 0;")
-        layout.addWidget(self._summary_label)
-
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        self._commit_button = buttons.addButton(
-            "Apply", QDialogButtonBox.ButtonRole.ApplyRole,
-        )
-        self._commit_button.clicked.connect(self._on_commit)
-        buttons.rejected.connect(self.hide)
-        layout.addWidget(buttons)
-
-        self._buttons = buttons
+        self._summary_label = self.hint()
+        self._body.addWidget(self._summary_label)
+        self._commit_button = self.add_apply_footer(self._on_commit)
         self._refresh_summary()
 
     def set_colors(
@@ -124,6 +105,7 @@ class VertexTransformDialog(QDialog):
         return self._skin_indices - self._shared_indices
 
     def _refresh_intro(self) -> None:
+        self._intro.show()
         self._intro.setText(
             "Apply one or more transforms to the gouraud vertex colors "
             f"in this character's mesh. {self._considered_count()} of "

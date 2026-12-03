@@ -1,18 +1,19 @@
 # coding: utf-8
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QFrame
+from PySide6.QtWidgets import QFrame, QWidget
 
-
-# Stylesheet applied by SlotEditor when a row is the focused slot. Just a
-# tinted left border so the active row is obvious without shifting layout.
-FOCUSED_STYLE = "QFrame { border-left: 3px solid #3fa9f5; background: #2a2d33; }"
+from paintjob_designer.gui.util.widget_state import WidgetState
 
 
 class SlotRow(QFrame):
     """QFrame that reports right-click context requests."""
 
     right_clicked = Signal()
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("slotRow")
 
     def mousePressEvent(self, event) -> None:
         if event.button() == Qt.MouseButton.RightButton:
@@ -21,4 +22,4 @@ class SlotRow(QFrame):
         super().mousePressEvent(event)
 
     def set_focused(self, focused: bool) -> None:
-        self.setStyleSheet(FOCUSED_STYLE if focused else "")
+        WidgetState.set(self, "state", "focused" if focused else "")

@@ -25,8 +25,8 @@ class LibraryRowDelegate(QStyledItemDelegate):
 
     SECONDARY_ROLE = Qt.ItemDataRole.UserRole + 1
 
-    _PADDING_X = 6
-    _PADDING_Y = 3
+    _PADDING_X = 8
+    _PADDING_Y = 5
     _LINE_GAP = 2
     _SECONDARY_ALPHA = 140
 
@@ -153,8 +153,8 @@ class LibrarySidebar(QWidget):
         self._filter = LibraryFilter()
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(4)
+        layout.setContentsMargins(6, 6, 6, 6)
+        layout.setSpacing(6)
 
         self._search = QLineEdit()
         self._search.setPlaceholderText("Filter...")
@@ -175,14 +175,14 @@ class LibrarySidebar(QWidget):
         self._button_row.setContentsMargins(0, 0, 0, 0)
 
         self._new_button = self._add_button(
-            "New", new_tooltip, self.new_requested,
+            "➕  New", new_tooltip, self.new_requested,
         )
         self._delete_button = self._add_button(
-            "Delete", delete_tooltip, self._on_delete_clicked,
+            "🗑️  Delete", delete_tooltip, self._on_delete_clicked,
         )
         self._add_extra_buttons()
         self._export_button = self._add_button(
-            "Export...", export_tooltip, self.export_requested,
+            "📤  Export...", export_tooltip, self.export_requested,
         )
 
         self._button_row.addStretch()
@@ -266,6 +266,7 @@ class LibrarySidebar(QWidget):
         self, label: str, tooltip: str, slot: Callable | Signal,
     ) -> QPushButton:
         btn = QPushButton(label)
+        btn.setProperty("compact", True)
         btn.setToolTip(tooltip)
         btn.clicked.connect(slot)
         self._button_row.addWidget(btn)

@@ -6,8 +6,6 @@ from enum import Enum
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
-    QDialog,
-    QDialogButtonBox,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -26,6 +24,7 @@ from paintjob_designer.color.transform import (
 )
 from paintjob_designer.constants import PSX_TRANSPARENT_VALUE
 from paintjob_designer.gui.command.bulk_transform_command import BulkColorEdit
+from paintjob_designer.gui.dialog.styled_dialog import StyledDialog
 from paintjob_designer.gui.util.screen_fit import ScreenFit
 from paintjob_designer.gui.widget.color_picker import PsxColorPicker
 from paintjob_designer.gui.widget.psx_color_button import PsxColorButton
@@ -71,7 +70,7 @@ _MODE_LABELS: dict[TransformMode, str] = {
 }
 
 
-class TransformColorsPanel(QDialog):
+class TransformColorsPanel(StyledDialog):
     """Modeless panel for stacking multiple bulk-color transforms."""
 
     preview_changed = Signal(list)
@@ -85,11 +84,10 @@ class TransformColorsPanel(QDialog):
         color_picker: PsxColorPicker,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__(parent)
-        self.setWindowTitle("Transform Colors")
+        super().__init__(parent, "Transform Colors")
         self.setModal(False)
         self.setMinimumWidth(360)
-        ScreenFit.resize(self, 440, 760)
+        ScreenFit.resize(self, 480, 800)
 
         self._transformer = color_transformer
         self._converter = color_converter
@@ -101,9 +99,12 @@ class TransformColorsPanel(QDialog):
         self._wheel_frame_candidates: list[TransformCandidate] = []
         self._slot_label: str = ""
 
-        layout = QVBoxLayout(self)
+        self.add_header(
+            "Transform colors",
+            "Enable one or more transforms; they run from top to bottom.",
+        )
 
-        scope_row = QFormLayout()
+        scope_row = self.form()
         self._scope_combo = QComboBox()
         self._scope_combo.addItem("Current slot", TransformScope.THIS_SLOT)
         self._scope_combo.addItem("All kart slots", TransformScope.KART_SLOTS)
@@ -112,7 +113,7 @@ class TransformColorsPanel(QDialog):
         self._scope_combo.setCurrentIndex(1)
         self._scope_combo.currentIndexChanged.connect(self._on_preview_changed)
         scope_row.addRow("Scope:", self._scope_combo)
-        layout.addLayout(scope_row)
+        self._body.addLayout(scope_row)
 
         self._sections: dict[TransformMode, _OperationSection] = {}
         for mode in _PIPELINE:
@@ -126,19 +127,11 @@ class TransformColorsPanel(QDialog):
             section.params_changed.connect(self._on_preview_changed)
             self._sections[mode] = section
 
-        layout.addWidget(_OperationSection.scroll_area(list(self._sections.values())), 1)
+        self._body.addWidget(_OperationSection.scroll_area(list(self._sections.values())), 1)
 
-        self._summary_label = QLabel()
-        self._summary_label.setStyleSheet("color: #aaa; padding: 4px 0;")
-        layout.addWidget(self._summary_label)
-
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        self._commit_button = buttons.addButton(
-            "Apply", QDialogButtonBox.ButtonRole.ApplyRole,
-        )
-        self._commit_button.clicked.connect(self._on_commit)
-        buttons.rejected.connect(self.hide)
-        layout.addWidget(buttons)
+        self._summary_label = self.hint()
+        self._body.addWidget(self._summary_label)
+        self._commit_button = self.add_apply_footer(self._on_commit)
 
         self._refresh_scope_options()
         self._refresh_summary()
@@ -427,7 +420,7 @@ class _OperationSection(QGroupBox):
             "View → Shading off first, or pick it from the slot editor."
         )
         hint.setWordWrap(True)
-        hint.setStyleSheet("color: #888;")
+        hint.setObjectName("dialogHint")
         layout.addRow(hint)
 
     def _on_match_picked(self, color: PsxColor) -> None:
@@ -465,7 +458,7 @@ class _OperationSection(QGroupBox):
             "shading. Near-gray pixels are skipped (no reliable hue)."
         )
         hint.setWordWrap(True)
-        hint.setStyleSheet("color: #888;")
+        hint.setObjectName("dialogHint")
         layout.addRow(hint)
 
     def _on_hue_source_picked(self, color: PsxColor) -> None:
@@ -513,7 +506,7 @@ class _OperationSection(QGroupBox):
             "a color would turn transparent."
         )
         hint.setWordWrap(True)
-        hint.setStyleSheet("color: #888;")
+        hint.setObjectName("dialogHint")
         return hint
 
     def _build_invert(self, layout: QFormLayout) -> None:
@@ -522,7 +515,7 @@ class _OperationSection(QGroupBox):
             "No parameters — toggle the section to apply.",
         )
         hint.setWordWrap(True)
-        hint.setStyleSheet("color: #888;")
+        hint.setObjectName("dialogHint")
         layout.addRow(hint)
 
     def _slider(

@@ -4,23 +4,22 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QDialog,
-    QDialogButtonBox,
     QFormLayout,
     QLabel,
-    QPushButton,
     QScrollArea,
     QVBoxLayout,
     QWidget,
 )
 
+from paintjob_designer.gui.dialog.styled_dialog import StyledDialog
 from paintjob_designer.gui.util.dialogs import FilePicker
 from paintjob_designer.gui.util.screen_fit import ScreenFit
+from paintjob_designer.gui.util.widget_state import WidgetState
 
 _REGION_INDEX = "regionIndex"
 
 
-class MultiRegionTextureImportDialog(QDialog):
+class MultiRegionTextureImportDialog(StyledDialog):
     """Per-region PNG picker for multi-region slot texture imports.
 
     One row per region. The user picks a PNG for each; OK is enabled
@@ -38,8 +37,8 @@ class MultiRegionTextureImportDialog(QDialog):
         files: FilePicker,
         default_dir: str | None = None,
     ) -> None:
-        super().__init__(parent)
-        self.setWindowTitle(f"Import textures for {slot_name}")
+        title = f"Import textures for {slot_name}"
+        super().__init__(parent, title)
         self.setMinimumWidth(420)
 
         self._files = files
@@ -48,16 +47,12 @@ class MultiRegionTextureImportDialog(QDialog):
         self._paths: list[Path | None] = [None] * len(region_specs)
         self._labels: list[QLabel] = []
 
-        layout = QVBoxLayout(self)
-
-        intro = QLabel(
+        self.add_header(
+            title,
             f"'{slot_name}' spans {len(region_specs)} VRAM regions. Pick one "
             "PNG per region — they'll share a single 16-color palette so "
             "colors don't drift at the seams.",
         )
-        intro.setWordWrap(True)
-        intro.setStyleSheet("color: #aaa;")
-        layout.addWidget(intro)
 
         rows = QWidget()
         form = QFormLayout(rows)
@@ -68,13 +63,11 @@ class MultiRegionTextureImportDialog(QDialog):
             row_layout.setContentsMargins(0, 0, 0, 0)
             row_layout.setSpacing(2)
 
-            chosen_label = QLabel("(no file picked)")
-            chosen_label.setStyleSheet("color: #888;")
+            chosen_label = self.hint("(no file picked)")
             self._labels.append(chosen_label)
 
-            pick_button = QPushButton("Pick PNG...")
+            pick_button = self.action_button("📂  Pick PNG...", self._on_pick)
             pick_button.setProperty(_REGION_INDEX, i)
-            pick_button.clicked.connect(self._on_pick)
 
             row_layout.addWidget(chosen_label)
             row_layout.addWidget(pick_button)
@@ -86,17 +79,12 @@ class MultiRegionTextureImportDialog(QDialog):
         scroll.setFrameShape(QScrollArea.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setWidget(rows)
-        layout.addWidget(scroll, 1)
+        self._body.addWidget(scroll, 1)
 
-        self._buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,
-        )
-        self._buttons.accepted.connect(self.accept)
-        self._buttons.rejected.connect(self.reject)
-        layout.addWidget(self._buttons)
+        self._import_button = self.add_footer("📥  Import")
 
         self._refresh_ok_enabled()
-        ScreenFit.resize(self, 460, layout.sizeHint().height())
+        ScreenFit.resize(self, 460, self._body.sizeHint().height())
 
     def chosen_paths(self) -> list[Path]:
         """Return the user's per-region picks. Caller checks `exec()` first."""
@@ -116,11 +104,9 @@ class MultiRegionTextureImportDialog(QDialog):
 
         self._paths[region_index] = Path(path)
         self._labels[region_index].setText(Path(path).name)
-        self._labels[region_index].setStyleSheet("")
+        WidgetState.set(self._labels[region_index], "picked", True)
         self._refresh_ok_enabled()
 
     def _refresh_ok_enabled(self) -> None:
         all_picked = all(p is not None for p in self._paths)
-        self._buttons.button(
-            QDialogButtonBox.StandardButton.Ok,
-        ).setEnabled(all_picked)
+        self._import_button.setEnabled(all_picked)

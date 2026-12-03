@@ -11,6 +11,7 @@ from paintjob_designer.services import container
 def main() -> int:
     app = QApplication(sys.argv)
     app.setWindowIcon(container.resolve("app_icon").load())
+    app.setStyleSheet(container.resolve("stylesheet_loader").load("app.qss"))
 
     window = MainWindow(container)
     window.show()

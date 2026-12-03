@@ -7,7 +7,7 @@ layout (location = 4) in vec3 in_vcolor;
 
 uniform mat4 u_mvp;
 
-out vec2 v_uv;
+centroid out vec2 v_uv;
 out vec3 v_normal;
 out float v_highlight;
 out vec3 v_vcolor;

@@ -129,6 +129,7 @@ a = Analysis(
     datas=[
         ("config/profile.json", "config"),
         ("paintjob_designer/gui/widget/shaders", "paintjob_designer/gui/widget/shaders"),
+        ("paintjob_designer/gui/qss", "paintjob_designer/gui/qss"),
         ("app.ico", "."),
     ],
     hiddenimports=collect_submodules("paintjob_designer"),

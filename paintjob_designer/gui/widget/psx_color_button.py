@@ -62,7 +62,8 @@ class PsxColorButton(QPushButton):
         self.setStyleSheet(
             f"QPushButton#{self._OBJECT_NAME} {{ "
             f"background-color: rgb({rgb.r},{rgb.g},{rgb.b}); "
-            f"color: {fg}; border: 1px solid #222; }}"
+            f"color: {fg}; border: 1px solid palette(mid); padding: 0px; "
+            f"min-height: {self._SIZE[1] - 2}px; }}"
         )
 
     def _open_picker(self) -> None:

@@ -19,7 +19,8 @@ class ScreenColorSampler(QToolButton):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setText("Pick")
+        self.setObjectName("screenColorSampler")
+        self.setText("🎯  Pick")
         self.setToolTip("Pick a color from the screen. Esc cancels.")
         self._overlays: list[_ScreenOverlay] = []
         self.clicked.connect(self._start)

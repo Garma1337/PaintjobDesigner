@@ -32,6 +32,12 @@ SIDE_FRAME = WHEEL_FRAME_COUNT - 1
 TREAD_FRAME = 0
 _TREAD_SEGMENTS = 32
 
+_UV_INSET = 0.001
+_SIDE_UVS = (
+    (_UV_INSET, _UV_INSET), (1.0 - _UV_INSET, _UV_INSET),
+    (1.0 - _UV_INSET, 1.0 - _UV_INSET), (_UV_INSET, 1.0 - _UV_INSET),
+)
+
 
 @dataclass
 class WheelQuad:
@@ -144,12 +150,13 @@ class WheelGeometry:
             quads.append(WheelQuad(
                 corners=np.array([cap - forward + up, cap + forward + up, cap + forward - up, cap - forward - up]),
                 frame=SIDE_FRAME,
+                uvs=_SIDE_UVS,
             ))
 
         def rim(angle: float) -> tuple[np.ndarray, float]:
             point = center + np.array([0.0, radius * np.cos(angle + roll), radius * np.sin(angle + roll)])
             t = (1.0 - np.cos(angle)) / 2.0
-            v = tread.top + (tread.bottom - tread.top) * (0.001 + 0.998 * t)
+            v = tread.top + (tread.bottom - tread.top) * (_UV_INSET + (1.0 - 2.0 * _UV_INSET) * t)
             return point, v
 
         left = np.array([-width / 2.0, 0.0, 0.0])

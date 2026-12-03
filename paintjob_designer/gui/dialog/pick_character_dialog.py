@@ -2,18 +2,14 @@
 
 from PySide6.QtWidgets import (
     QComboBox,
-    QDialog,
-    QDialogButtonBox,
-    QFormLayout,
-    QLabel,
-    QVBoxLayout,
     QWidget,
 )
 
+from paintjob_designer.gui.dialog.styled_dialog import StyledDialog
 from paintjob_designer.models import CharacterProfile, KartType
 
 
-class PickCharacterDialog(QDialog):
+class PickCharacterDialog(StyledDialog):
     """Modal character picker for the New Paintjob / New Skin flow."""
 
     def __init__(
@@ -23,20 +19,17 @@ class PickCharacterDialog(QDialog):
         kart_type_filter: KartType | None = None,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__(parent)
-        self.setWindowTitle(title)
+        super().__init__(parent, title)
         self.setMinimumWidth(360)
 
-        layout = QVBoxLayout(self)
-        intro = QLabel(
+        self.add_header(
+            title,
             "Pick the character whose VRAM the new asset is seeded from. "
             "This becomes the asset's base — Reset reverts edits to this "
             "character's CLUTs.",
         )
-        intro.setWordWrap(True)
-        layout.addWidget(intro)
 
-        form = QFormLayout()
+        form = self.form()
         self._combo = QComboBox()
         for character in characters:
             if (
@@ -50,20 +43,15 @@ class PickCharacterDialog(QDialog):
             )
 
         form.addRow("Character:", self._combo)
-        layout.addLayout(form)
+        self._body.addLayout(form)
+        self._body.addStretch(1)
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,
-        )
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+        ok_button = self.add_footer("✔️  OK")
 
-        self._buttons = buttons
         # No characters made it through the filter — disable Ok so the
         # user can't accept an empty selection.
         if self._combo.count() == 0:
-            buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(False)
+            ok_button.setEnabled(False)
 
     def selected_character_id(self) -> str | None:
         if self._combo.count() == 0:

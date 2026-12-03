@@ -1,22 +1,21 @@
 # coding: utf-8
 
+from html import escape
+
 from PySide6.QtCore import QRect, QSize, Qt
 from PySide6.QtGui import QColor, QFontMetrics, QPalette
 from PySide6.QtWidgets import (
     QApplication,
-    QDialog,
-    QDialogButtonBox,
-    QLabel,
     QListWidget,
     QListWidgetItem,
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
-    QVBoxLayout,
     QWidget,
 )
 
 from paintjob_designer.color.converter import ColorConverter
+from paintjob_designer.gui.dialog.styled_dialog import StyledDialog
 from paintjob_designer.gui.util.screen_fit import ScreenFit
 from paintjob_designer.models import Palette, PsxColor
 
@@ -105,7 +104,7 @@ class _MappingRowDelegate(QStyledItemDelegate):
         return QSize(option.rect.width(), h)
 
 
-class PaletteApplyDialog(QDialog):
+class PaletteApplyDialog(StyledDialog):
     """Reorderable mapping of a palette's entries onto a slot's color indices."""
 
     def __init__(
@@ -116,23 +115,20 @@ class PaletteApplyDialog(QDialog):
         color_converter: ColorConverter,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__(parent)
-        self.setWindowTitle("Apply palette")
+        super().__init__(parent, "Apply palette")
         self._converter = color_converter
 
-        layout = QVBoxLayout(self)
-
-        header = QLabel(
-            f"Applying '<b>{palette.name or '(unnamed)'}</b>' to "
-            f"paintjob '<b>{paintjob_name or '(unnamed)'}</b>', "
+        self.add_header(
+            "Apply palette",
+            f"Applying '<b>{escape(palette.name or '(unnamed)')}</b>' to "
+            f"paintjob '<b>{escape(paintjob_name or '(unnamed)')}</b>', "
             f"slot '<b>{slot_name}</b>'.<br>"
             f"Drag entries to change which palette color lands on each slot index. "
             f"Trailing slot colors are left untouched."
         )
-        header.setWordWrap(True)
-        layout.addWidget(header)
 
         self._list = QListWidget()
+        self._list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._list.setDragDropMode(QListWidget.DragDropMode.InternalMove)
         self._list.setItemDelegate(_MappingRowDelegate(self._converter, self._list))
         # Row moves need a redraw of *all* rows since the left-column
@@ -146,14 +142,9 @@ class PaletteApplyDialog(QDialog):
             )
             self._list.addItem(item)
 
-        layout.addWidget(self._list, 1)
+        self._body.addWidget(self._list, 1)
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
-        )
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+        self.add_footer("✔️  Apply")
 
         ScreenFit.resize(self, 420, 520)
 

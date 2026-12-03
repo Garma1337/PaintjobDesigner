@@ -3,20 +3,18 @@
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
-    QDialogButtonBox,
-    QFormLayout,
     QLineEdit,
-    QVBoxLayout,
     QWidget,
 )
 
+from paintjob_designer.gui.dialog.styled_dialog import StyledDialog
 from paintjob_designer.models import MetadataEdit
 
 
 _UNBOUND_LABEL = "(none — unbound)"
 
 
-class EditMetadataDialog(QDialog):
+class EditMetadataDialog(StyledDialog):
     """Single dialog for editing an asset's display name + author, plus an
     optional base-character dropdown for paintjobs."""
 
@@ -30,12 +28,11 @@ class EditMetadataDialog(QDialog):
         base_character_options: list[str] | None = None,
         base_character_current: str | None = None,
     ) -> None:
-        super().__init__(parent)
-        self.setWindowTitle(title)
+        super().__init__(parent, title)
         self.setMinimumWidth(360)
 
-        layout = QVBoxLayout(self)
-        form = QFormLayout()
+        self.add_header(title)
+        form = self.form()
 
         self._name_edit = QLineEdit(name)
         form.addRow("Name:", self._name_edit)
@@ -58,14 +55,10 @@ class EditMetadataDialog(QDialog):
 
             form.addRow("Base character:", self._base_combo)
 
-        layout.addLayout(form)
+        self._body.addLayout(form)
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,
-        )
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+        self._body.addStretch(1)
+        self.add_footer("💾  Save")
 
     def exec_get(self) -> MetadataEdit | None:
         """Block on the dialog. Returns the edited values, or `None` when cancelled."""

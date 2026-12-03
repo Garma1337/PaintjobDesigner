@@ -55,7 +55,7 @@ class AnimationController(QObject):
         """Re-read available animations from the current bundle and reset
         the panel to the static-pose entry."""
         self._timer.stop()
-        self._play_button.setText("Play")
+        self._play_button.setText("▶️  Play")
         self._anim_index = -1
         self._frame_index = 0
         self._frame_label.setText("—")
@@ -89,7 +89,7 @@ class AnimationController(QObject):
         play_layout = QHBoxLayout(play_row)
         play_layout.setContentsMargins(0, 0, 0, 0)
         play_layout.setSpacing(6)
-        self._play_button = QPushButton("Play")
+        self._play_button = QPushButton("▶️  Play")
         self._play_button.clicked.connect(self._on_play_clicked)
         play_layout.addWidget(self._play_button)
         self._frame_label = QLabel("—")
@@ -134,7 +134,7 @@ class AnimationController(QObject):
     def _on_clip_selected(self, combo_index: int) -> None:
         # Combo index 0 is the static pose; anim indices are shifted by 1.
         self._timer.stop()
-        self._play_button.setText("Play")
+        self._play_button.setText("▶️  Play")
         self._frame_index = 0
 
         if combo_index <= 0:
@@ -153,7 +153,7 @@ class AnimationController(QObject):
 
         if self._timer.isActive():
             self._timer.stop()
-            self._play_button.setText("Play")
+            self._play_button.setText("▶️  Play")
         else:
             # Rewind if a non-looping clip parked on its last frame.
             frames = self._current_frames()
@@ -164,7 +164,7 @@ class AnimationController(QObject):
                 self._render_current_frame()
 
             self._timer.start()
-            self._play_button.setText("Pause")
+            self._play_button.setText("⏸️  Pause")
 
     def _on_tick(self) -> None:
         frames = self._current_frames()
@@ -178,7 +178,7 @@ class AnimationController(QObject):
                 next_index = 0
             else:
                 self._timer.stop()
-                self._play_button.setText("Play")
+                self._play_button.setText("▶️  Play")
                 return
 
         self._frame_index = next_index

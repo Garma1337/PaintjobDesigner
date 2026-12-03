@@ -13,19 +13,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from paintjob_designer.gui.util.widget_state import WidgetState
 from paintjob_designer.gui.widget.color_swatch import ColorSwatch
 from paintjob_designer.models import Rgb888
-
-_OVERRIDDEN_BORDER_CSS = (
-    "QFrame#vertexRow { border: 1px solid #e0841e; border-radius: 3px; }"
-)
-_FOCUSED_BORDER_CSS = (
-    "QFrame#vertexRow { border: 1px solid #4f9dff; border-radius: 3px; "
-    "background-color: rgba(79, 157, 255, 30); }"
-)
-_DEFAULT_BORDER_CSS = (
-    "QFrame#vertexRow { border: 1px solid transparent; border-radius: 3px; }"
-)
 
 
 class VertexSlotEditor(QWidget):
@@ -56,15 +46,15 @@ class VertexSlotEditor(QWidget):
             "character is in preview.",
         )
         self._empty_label.setWordWrap(True)
-        self._empty_label.setStyleSheet("color: #888; padding: 12px;")
+        self._empty_label.setObjectName("emptyState")
 
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(6, 6, 6, 6)
+        outer.setContentsMargins(8, 6, 8, 6)
         outer.setSpacing(4)
 
         button_row = QHBoxLayout()
         button_row.setContentsMargins(0, 0, 0, 0)
-        self._transform_button = QPushButton("Transform...")
+        self._transform_button = QPushButton("🎚️  Transform...")
         self._transform_button.setToolTip(
             "Apply Hue / Saturation / Brightness / RGB transforms to "
             "the vertex colors listed here.",
@@ -72,7 +62,7 @@ class VertexSlotEditor(QWidget):
         self._transform_button.clicked.connect(self.transform_requested)
         button_row.addWidget(self._transform_button)
 
-        self._reset_all_button = QPushButton("Reset all")
+        self._reset_all_button = QPushButton("↩️  Reset all")
         self._reset_all_button.setToolTip(
             "Drop every per-vertex override on the active paintjob or skin and "
             "revert to the character's baked gouraud colors.",
@@ -84,7 +74,8 @@ class VertexSlotEditor(QWidget):
 
         self._notice_label = QLabel()
         self._notice_label.setWordWrap(True)
-        self._notice_label.setStyleSheet("color: #e0841e; padding: 4px 0;")
+        self._notice_label.setObjectName("dialogCallout")
+        self._notice_label.setProperty("severity", "warning")
         self._notice_label.hide()
         outer.addWidget(self._notice_label)
 
@@ -95,7 +86,7 @@ class VertexSlotEditor(QWidget):
         self._content = QWidget()
         self._content_layout = QVBoxLayout(self._content)
         self._content_layout.setContentsMargins(0, 0, 0, 0)
-        self._content_layout.setSpacing(2)
+        self._content_layout.setSpacing(4)
         self._content_layout.addWidget(self._empty_label)
         self._content_layout.addStretch()
 
@@ -168,13 +159,13 @@ class VertexSlotEditor(QWidget):
     def _build_row(self, index: int, color: Rgb888) -> QFrame:
         row = QFrame()
         row.setObjectName("vertexRow")
-        row.setFrameShape(QFrame.Shape.NoFrame)
 
         row_layout = QHBoxLayout(row)
-        row_layout.setContentsMargins(4, 2, 4, 2)
+        row_layout.setContentsMargins(10, 4, 10, 4)
         row_layout.setSpacing(6)
 
         label = QLabel(f"v{index}")
+        label.setObjectName("slotName")
         label.setMinimumWidth(36)
         label.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred)
         row_layout.addWidget(label)
@@ -185,19 +176,19 @@ class VertexSlotEditor(QWidget):
         swatch.right_clicked.connect(self._emit_context(index))
         row_layout.addWidget(swatch)
 
-        highlight_button = QPushButton("Highlight")
+        highlight_button = QPushButton("👁️  Highlight")
         highlight_button.setCheckable(True)
         highlight_button.setToolTip(
             "Dim every kart triangle that doesn't sample this vertex color, "
             "so you can see exactly where it lands on the model.",
         )
-        highlight_button.setFixedHeight(22)
+        highlight_button.setProperty("compact", True)
         highlight_button.clicked.connect(self._emit_highlight_toggle(index))
         row_layout.addWidget(highlight_button)
 
-        reset_button = QPushButton("Reset")
+        reset_button = QPushButton("↩️  Reset")
         reset_button.setToolTip("Drop this vertex's override and revert to the baked color.")
-        reset_button.setFixedHeight(22)
+        reset_button.setProperty("compact", True)
         reset_button.clicked.connect(self._emit_reset(index))
         row_layout.addWidget(reset_button)
 
@@ -214,11 +205,11 @@ class VertexSlotEditor(QWidget):
     def _apply_row_style(self, index: int) -> None:
         row = self._row_frames[index]
         if self._focused_index == index:
-            row.setStyleSheet(_FOCUSED_BORDER_CSS)
+            WidgetState.set(row, "state", "focused")
         elif index in self._overridden:
-            row.setStyleSheet(_OVERRIDDEN_BORDER_CSS)
+            WidgetState.set(row, "state", "overridden")
         else:
-            row.setStyleSheet(_DEFAULT_BORDER_CSS)
+            WidgetState.set(row, "state", "")
 
         self._reset_buttons[index].setEnabled(
             self._enabled and index in self._overridden,
